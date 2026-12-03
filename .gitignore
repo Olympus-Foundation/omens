@@ -1,0 +1,46 @@
+# Godot 4 — generated
+.godot/
+.import/
+*.import
+export.cfg
+export_credentials.cfg
+export_presets.cfg
+
+# .NET
+bin/
+obj/
+*.user
+*.suo
+*.vsidx
+.vs/
+
+# iOS build artifacts
+engines/*/exports/ios/build/
+*.ipa
+*.xcarchive
+*.xcodeproj/xcuserdata/
+*.xcworkspace/xcuserdata/
+
+# Symlinks (engine-side universal content; recreated per-dev)
+engines/*/assets
+engines/*/content
+
+# Editor + OS
+.DS_Store
+.vscode/
+.idea/
+*.swp
+*~
+
+# Logs + session artifacts
+*.log
+*.jsonl
+logs/
+
+# Secrets (never commit)
+*.key
+*.pem
+secrets/
+.env
+.env.*
+!.env.example
