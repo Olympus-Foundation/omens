@@ -12,6 +12,9 @@ export_credentials.cfg
 # Build output
 public/
 
+# BuildInfo (generated per-build by tools/write-build-info.sh)
+engines/godot/build_info.json
+
 # .NET
 bin/
 obj/

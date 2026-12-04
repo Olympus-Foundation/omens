@@ -71,6 +71,14 @@ else
     echo "→ Using existing export templates at $TEMPLATES_DIR"
 fi
 
+# ─── Write build info ─────────────────────────────────────────────────────────
+# Runs BEFORE pre-import so build_info.json is present in the project tree when
+# Godot builds its cache + exports the .pck. In Netlify, picks up COMMIT_REF /
+# BRANCH / CONTEXT env vars automatically; in local dev, falls back to git.
+
+echo "→ Writing build info..."
+bash "$REPO_ROOT/tools/write-build-info.sh"
+
 # ─── Prepare publish directory ────────────────────────────────────────────────
 
 rm -rf "$PUBLISH_DIR"

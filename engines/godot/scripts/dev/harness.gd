@@ -112,6 +112,16 @@ func _build_top_bar(parent: VBoxContainer) -> void:
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(spacer)
 
+	var build_label := Label.new()
+	build_label.text = "build: %s" % BuildInfo.display()
+	build_label.add_theme_color_override("font_color", Color(0.60, 0.60, 0.65))
+	row.add_child(build_label)
+
+	var sep := Label.new()
+	sep.text = "  ·  "
+	sep.add_theme_color_override("font_color", Color(0.35, 0.35, 0.40))
+	row.add_child(sep)
+
 	var count_label := Label.new()
 	count_label.text = "capabilities: %d  " % Capabilities.count()
 	count_label.add_theme_color_override("font_color", Color(0.65, 0.65, 0.70))
