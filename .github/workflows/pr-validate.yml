@@ -196,6 +196,71 @@ jobs:
           echo "$output" | .github/scripts/check-boot-events.sh
 
   # -------------------------------------------------------------------
+  # Job 7 — Web export (dry-run)
+  # Builds the web bundle in CI and verifies the expected artifacts land
+  # in public/. Catches export-preset breakage ~90s before Netlify's
+  # deploy preview would. Template cache keyed on Godot version;
+  # subsequent runs skip the ~500MB download.
+  # -------------------------------------------------------------------
+  web-export:
+    name: Web export (dry-run)
+    runs-on: ubuntu-latest
+    env:
+      GODOT_VERSION: 4.7.2-stable
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache Godot binary
+        uses: actions/cache@v4
+        with:
+          path: /tmp/godot-cache
+          key: godot-${{ env.GODOT_VERSION }}-linux-x86_64
+
+      - name: Cache Godot export templates
+        uses: actions/cache@v4
+        with:
+          path: ~/.local/share/godot/export_templates
+          key: godot-export-templates-${{ env.GODOT_VERSION }}
+
+      - name: Install Godot (if not cached)
+        run: |
+          mkdir -p /tmp/godot-cache
+          if [[ ! -x /tmp/godot-cache/godot ]]; then
+              echo "→ Downloading Godot $GODOT_VERSION..."
+              curl -sSL -o /tmp/godot-cache/godot.zip \
+                  "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+              (cd /tmp/godot-cache && unzip -o -q godot.zip)
+              mv "/tmp/godot-cache/Godot_v${GODOT_VERSION}_linux.x86_64" /tmp/godot-cache/godot
+              chmod +x /tmp/godot-cache/godot
+          fi
+          sudo ln -sf /tmp/godot-cache/godot /usr/local/bin/godot
+          godot --version
+
+      - name: Export web (via tools/export-web.sh)
+        run: |
+          if [[ ! -d "engines/godot" ]]; then
+              echo "  (no engines/godot/ directory — skipping)"
+              exit 0
+          fi
+          chmod +x tools/export-web.sh
+          bash tools/export-web.sh
+
+      - name: Verify artifacts
+        run: |
+          if [[ ! -d "engines/godot" ]]; then
+              exit 0
+          fi
+          set -euo pipefail
+          for f in index.html index.js index.wasm index.pck; do
+              if [[ ! -f "public/$f" ]]; then
+                  echo "::error::public/$f missing — export failed"
+                  exit 1
+              fi
+          done
+          echo "✓ Web export artifacts present:"
+          ls -lh public/
+
+  # -------------------------------------------------------------------
   # Job N — All green (aggregator)
   # The single required check for branch protection on brain/2.7.x.x.
   # Depends on every other job so a failure anywhere surfaces here.
@@ -212,6 +277,7 @@ jobs:
       - uid-presence
       - godot-parse
       - boot-smoke
+      - web-export
     if: always()
     steps:
       - name: Verify all required jobs passed
@@ -224,6 +290,7 @@ jobs:
               [uid-presence]="${{ needs.uid-presence.result }}"
               [godot-parse]="${{ needs.godot-parse.result }}"
               [boot-smoke]="${{ needs.boot-smoke.result }}"
+              [web-export]="${{ needs.web-export.result }}"
           )
           failed=0
           for job in "${!results[@]}"; do
