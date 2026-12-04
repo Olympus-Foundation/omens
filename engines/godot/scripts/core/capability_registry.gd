@@ -78,12 +78,14 @@ func _scan(dir_path: String) -> void:
 		return
 	dir.list_dir_begin()
 	var file := dir.get_next()
+	var seen: Array = []
 	while file != "":
+		seen.append(file)
 		if not dir.current_is_dir():
 			# In the editor + text-mode export: .gd files are present directly.
-			# In binary/compressed export (web, iOS, Android): .gd files are compiled
-			# and only .gd.remap pointer files remain at the original path. Godot's
-			# load() transparently follows the remap when given the .gd path.
+			# In binary/compressed export: .gd files are compiled and only .gd.remap
+			# pointer files remain at the original path. Godot's load() transparently
+			# follows the remap when given the .gd path.
 			var script_path := ""
 			if file.ends_with(".gd"):
 				script_path = dir_path + file
@@ -93,6 +95,9 @@ func _scan(dir_path: String) -> void:
 				_try_register_file(script_path)
 		file = dir.get_next()
 	dir.list_dir_end()
+	# Diagnostic — what DirAccess actually enumerated. Lets us debug web vs editor
+	# listing behavior without re-deploying another instrumentation commit.
+	Log.info(&"omens.registry.scan.files_seen", {"path": dir_path, "files": seen})
 
 
 func _try_register_file(script_path: String) -> void:
