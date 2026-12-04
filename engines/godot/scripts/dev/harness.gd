@@ -59,8 +59,11 @@ func _ready() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_ESCAPE:
-			_go_back()
+			# Mark handled BEFORE scene change — change_scene_to_file detaches this node
+			# from the tree, so a post-change get_viewport() returns null and crashes.
+			# Same bug symmetric with splash.gd — one rule, two callsites.
 			get_viewport().set_input_as_handled()
+			_go_back()
 
 
 func _go_back() -> void:

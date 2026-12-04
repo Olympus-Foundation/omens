@@ -29,5 +29,7 @@ func _on_self_test_finished(result) -> void:
 # works from anywhere, not just splash.
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F1:
-		get_tree().change_scene_to_file(_HARNESS_SCENE)
+		# Mark handled BEFORE scene change — change_scene_to_file detaches this node from
+		# the tree, so a post-change get_viewport() returns null and crashes.
 		get_viewport().set_input_as_handled()
+		get_tree().change_scene_to_file(_HARNESS_SCENE)
