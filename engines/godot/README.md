@@ -34,6 +34,12 @@ Or set `project.godot` to open with Godot by default and double-click.
 - **In the editor:** F5 (or the ▶ play button). The splash scene (`scenes/splash.tscn`) runs as the main scene: dark-navy background, centered gilt "Omens" title.
 - **Headless from CLI:** `cd engines/godot && godot --path . --headless` (useful for CI).
 
+## `.uid` files — commit them
+
+Godot 4 generates a stable UID for every script and resource on first import, written to a `.uid` file alongside the source (e.g., `scripts/splash.gd` → `scripts/splash.gd.uid`, content: `uid://<base32>`). The UID is how scenes and other resources reference the script internally — if it isn't in git, a fresh clone regenerates a different UID and any scene referencing the script by UID silently breaks.
+
+**Commit every `.uid` file alongside its source.** Watch for them in `git status` after adding a new script, scene, or resource — Godot produces the `.uid` on the next editor import or headless run, which may be after the initial commit.
+
 ---
 
 ## Watch the logs during development — mandatory
