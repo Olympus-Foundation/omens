@@ -52,6 +52,21 @@ jobs:
           extra_args: --only-verified
 
   # -------------------------------------------------------------------
+  # Job 2 — Hard Rule 4 (no raw RNG outside RngService)
+  # Constitution Article 20 §20.1 + ADR-005 GDScript idiom.
+  # Fast, no external deps. Grep over engines/godot/**/*.gd.
+  # -------------------------------------------------------------------
+  hard-rule-4:
+    name: Hard Rule 4 (no raw RNG)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check
+        run: |
+          chmod +x .github/scripts/check-hard-rule-4.sh
+          .github/scripts/check-hard-rule-4.sh
+
+  # -------------------------------------------------------------------
   # Job N — All green (aggregator)
   # The single required check for branch protection on brain/2.7.x.x.
   # Depends on every other job so a failure anywhere surfaces here.
@@ -63,6 +78,7 @@ jobs:
     runs-on: ubuntu-latest
     needs:
       - secret-scan
+      - hard-rule-4
     if: always()
     steps:
       - name: Verify all required jobs passed
@@ -70,6 +86,7 @@ jobs:
           set -euo pipefail
           declare -A results=(
               [secret-scan]="${{ needs.secret-scan.result }}"
+              [hard-rule-4]="${{ needs.hard-rule-4.result }}"
           )
           failed=0
           for job in "${!results[@]}"; do
