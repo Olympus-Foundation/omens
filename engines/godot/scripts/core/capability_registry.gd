@@ -79,8 +79,18 @@ func _scan(dir_path: String) -> void:
 	dir.list_dir_begin()
 	var file := dir.get_next()
 	while file != "":
-		if not dir.current_is_dir() and file.ends_with(".gd"):
-			_try_register_file(dir_path + file)
+		if not dir.current_is_dir():
+			# In the editor + text-mode export: .gd files are present directly.
+			# In binary/compressed export (web, iOS, Android): .gd files are compiled
+			# and only .gd.remap pointer files remain at the original path. Godot's
+			# load() transparently follows the remap when given the .gd path.
+			var script_path := ""
+			if file.ends_with(".gd"):
+				script_path = dir_path + file
+			elif file.ends_with(".gd.remap"):
+				script_path = dir_path + file.substr(0, file.length() - ".remap".length())
+			if script_path != "":
+				_try_register_file(script_path)
 		file = dir.get_next()
 	dir.list_dir_end()
 
