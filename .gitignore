@@ -4,7 +4,13 @@
 *.import
 export.cfg
 export_credentials.cfg
-export_presets.cfg
+# NOTE: engines/godot/export_presets.cfg IS committed (Web preset today — no secrets).
+# When iOS/Android presets are added, their signing material lives in env vars /
+# keychain, not in this file. If that ever changes, revisit the exclusion.
+!engines/godot/export_presets.cfg
+
+# Build output
+public/
 
 # .NET
 bin/
