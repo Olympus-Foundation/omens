@@ -4,7 +4,16 @@
 *.import
 export.cfg
 export_credentials.cfg
-export_presets.cfg
+# NOTE: engines/godot/export_presets.cfg IS committed (Web preset today — no secrets).
+# When iOS/Android presets are added, their signing material lives in env vars /
+# keychain, not in this file. If that ever changes, revisit the exclusion.
+!engines/godot/export_presets.cfg
+
+# Build output
+public/
+
+# BuildInfo (generated per-build by tools/write-build-info.sh)
+engines/godot/build_info.json
 
 # .NET
 bin/
@@ -21,9 +30,9 @@ engines/*/exports/ios/build/
 *.xcodeproj/xcuserdata/
 *.xcworkspace/xcuserdata/
 
-# Symlinks (engine-side universal content; recreated per-dev)
-engines/*/assets
-engines/*/content
+# (v1 used symlinks at engines/*/assets and engines/*/content pointing at
+#  universal repo-root trees. v2 keeps real directories inside the engine so
+#  Godot's resource system can import them natively. Rule removed.)
 
 # Editor + OS
 .DS_Store

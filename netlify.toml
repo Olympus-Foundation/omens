@@ -1,0 +1,40 @@
+# netlify.toml — Omens v2 Netlify build + deploy configuration.
+#
+# Site ID: fe37e109-f2e2-4922-9806-0610525d8551
+# Production branch: brain/2.7.x.x
+# PR deploy previews: enabled by default via the Netlify GitHub App.
+#
+# Build runs on Netlify's Ubuntu 22.04 x86_64 image. The script downloads
+# Godot headless + export templates on first run, caches them between builds.
+
+[build]
+    command = "bash tools/export-web.sh"
+    publish = "public"
+
+[build.environment]
+    # Pin Node (reserved for any future npm tooling; Godot itself doesn't need it).
+    NODE_VERSION = "22"
+
+# ─── Headers ──────────────────────────────────────────────────────────────────
+# COOP + COEP are mandatory for Godot 4 to use SharedArrayBuffer (threaded
+# audio, physics). Without them Godot still runs but single-threaded / degraded.
+
+[[headers]]
+    for = "/*"
+    [headers.values]
+        Cross-Origin-Opener-Policy = "same-origin"
+        Cross-Origin-Embedder-Policy = "require-corp"
+
+# ─── Caching for the heavy WASM payload ───────────────────────────────────────
+# Godot's runtime (index.wasm ~25MB) and its .pck are content-addressed by the
+# build hash within their filenames, so immutable caching is safe.
+
+[[headers]]
+    for = "/*.wasm"
+    [headers.values]
+        Cache-Control = "public, max-age=31536000, immutable"
+
+[[headers]]
+    for = "/*.pck"
+    [headers.values]
+        Cache-Control = "public, max-age=31536000, immutable"
