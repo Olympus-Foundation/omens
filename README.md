@@ -27,7 +27,7 @@
 
 **For builders (architectural framing only, per [Constitution §2.6](docs/CONSTITUTION.md)):** internally, Omens is an operating system — a shell that hosts many modes. The OS framing governs how the system is built; it never appears in player-facing copy, App Store listings, or marketing.
 
-The literature is public-domain. The AI is grounded in what has already proved itself across millennia. **The developer pledges 7% of gross receipts quarterly from Olympus-Foundation's own funds to contracted charities; each Reader's chosen cause gets one equally-weighted vote on the direction of the aggregate pledge** — one Reader, one vote. The player is called the Reader; the Reader is one per person, subject to statutory rights. The architecture is sovereign by construction, open source by license, designed to compound across every new book, every new mode, every new child.
+The literature is public-domain. The AI is grounded in what has already proved itself across millennia. **The developer pledges 7% of gross receipts quarterly from Olympus-Foundation's own funds to contracted charities; each Reader on a paying account gets one equally-weighted vote on the direction of the aggregate pledge** — one Reader, one vote, among paying accounts (free-tier-only accounts do not vote; child profiles under a paying adult account are represented by the adult's vote). The player is called the Reader; the Reader is one per person, subject to statutory rights. The architecture is sovereign by construction, open source by license, designed to compound across every new book, every new mode, every new child.
 
 For child Readers (below consent age), the mentor whispers in the margins through **curated Margin Notes** — authored, Scholar-reviewed, Steward-signed commentary bundled with each book. Teens and adults get the live LLM mentor in addition. Children get the mentor's voice without the live inference; adults and teens get the live form on top.
 
@@ -193,7 +193,7 @@ Per the [Constitution Article 20](docs/CONSTITUTION.md) hard rules:
 
 Forks are welcome; closures are not. See [`LICENSE`](LICENSE).
 
-The 7% tithe is immutable ([Constitution Article 1 §1.1.2](docs/CONSTITUTION.md)). The developer entity pledges 7% of gross receipts quarterly from its own funds to contracted charities; the Reader's cause is one equally-weighted vote in the aggregate direction. The quarterly pledge ledger is published and audited.
+The 7% tithe is immutable ([Constitution Article 1 §1.1.2](docs/CONSTITUTION.md)). The developer entity pledges 7% of gross receipts quarterly from its own funds to contracted charities; each Reader on a paying account is one equally-weighted vote in the aggregate direction. Free-tier-only accounts do not vote (anti-stuffing). The quarterly pledge ledger is published and audited.
 
 ## Related repositories
 
