@@ -2,6 +2,9 @@ class_name Splash
 extends Control
 
 
+const _HARNESS_SCENE: String = "res://scenes/dev/harness.tscn"
+
+
 func _ready() -> void:
 	Log.info(&"omens.splash.ready", {"scene": scene_file_path})
 	_run_boot_self_test()
@@ -19,3 +22,12 @@ func _on_self_test_finished(result) -> void:
 		"status": result.status_name(),
 		"duration_ms": result.duration_ms(),
 	})
+
+
+# F1 enters the harness (the kernel BIOS). ESC inside the harness returns here.
+# When a second non-splash scene exists, promote this to a global autoload so F1
+# works from anywhere, not just splash.
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F1:
+		get_tree().change_scene_to_file(_HARNESS_SCENE)
+		get_viewport().set_input_as_handled()
