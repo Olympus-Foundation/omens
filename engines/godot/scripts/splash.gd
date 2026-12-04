@@ -3,11 +3,17 @@ extends Control
 
 
 const _HARNESS_SCENE: String = "res://scenes/dev/harness.tscn"
+const _HOLD_DURATION: float = 2.0
+
+
+@onready var _title: Label = $Title
+var _hold_timer: Timer = null
 
 
 func _ready() -> void:
 	Log.info(&"omens.splash.ready", {"scene": scene_file_path})
 	_run_boot_self_test()
+	_setup_harness_hold()
 
 
 # Boot-time smoke check — runs the meta.self_test capability and logs the result.
@@ -22,6 +28,46 @@ func _on_self_test_finished(result) -> void:
 		"status": result.status_name(),
 		"duration_ms": result.duration_ms(),
 	})
+
+
+# Mobile-friendly harness entry — tap-and-hold the title for 2 seconds. Also
+# works via mouse-click-and-hold on desktop (emulate_mouse_from_touch=true is
+# Godot's default, so touch and mouse paths unify on InputEventMouseButton).
+# F1 remains the keyboard alternate below.
+func _setup_harness_hold() -> void:
+	_hold_timer = Timer.new()
+	_hold_timer.wait_time = _HOLD_DURATION
+	_hold_timer.one_shot = true
+	_hold_timer.timeout.connect(_enter_harness)
+	add_child(_hold_timer)
+	_title.mouse_filter = Control.MOUSE_FILTER_STOP
+	_title.gui_input.connect(_on_title_gui_input)
+	_title.mouse_exited.connect(_on_title_mouse_exited)
+
+
+func _on_title_gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton:
+		var mb: InputEventMouseButton = event
+		if mb.button_index == MOUSE_BUTTON_LEFT:
+			if mb.pressed:
+				_hold_timer.start()
+				_title.modulate = Color(0.7, 0.7, 0.7)
+			else:
+				_hold_timer.stop()
+				_title.modulate = Color(1.0, 1.0, 1.0)
+
+
+func _on_title_mouse_exited() -> void:
+	# Pointer left the title mid-hold — cancel to avoid "accidentally" opening
+	# the harness when the user starts a hold then slides away.
+	_hold_timer.stop()
+	_title.modulate = Color(1.0, 1.0, 1.0)
+
+
+func _enter_harness() -> void:
+	_title.modulate = Color(1.0, 1.0, 1.0)
+	Log.info(&"omens.splash.harness_entry", {"via": "hold"})
+	get_tree().change_scene_to_file(_HARNESS_SCENE)
 
 
 # F1 enters the harness (the kernel BIOS). ESC inside the harness returns here.

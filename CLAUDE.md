@@ -60,6 +60,16 @@ Full operational spec: **[`engines/godot/README.md`](engines/godot/README.md)**.
 
 Platform-specific log paths (iOS, Android, web, offgrid) land when those platforms become iterable. Each platform ships with its log-visibility wrapper before iteration opens. **The principle does not bend across platforms; the mechanism adapts.**
 
+### Reaching the harness from each surface
+
+The harness is the kernel's debug surface (BIOS-style). It exists in production builds, gated for developer discoverability only:
+
+- **Desktop (editor / exported):** press **F1** from the splash.
+- **Mobile / touch (iOS / Android / web-on-phone):** **tap-and-hold the "Omens" title for 2 seconds** on the splash. Title dims during the hold; release before 2s cancels.
+- **Any surface:** press **backtick (`)** anywhere to toggle the always-available `DevOverlay` log strip (doesn't navigate — just shows last ~60 log entries overlaid on the current scene).
+
+Exit the harness via the **Back [ESC]** button in its top bar (works on both desktop and touch) or press ESC on desktop.
+
 ### The log is for the system, not for the tools that observe it
 
 The sister principle to EOS-1. **Dev tools observe the system silently; they do not log their own state back into the channel they display.**
