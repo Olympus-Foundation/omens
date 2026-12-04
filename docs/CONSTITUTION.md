@@ -1636,7 +1636,7 @@ For child-safety breakage, security vulnerability, or Apple-category compliance 
 
 ### B.1 Resolved or substantively informed
 
-- **B.3 — First-mode choice.** The Steward confirmed Book Reader working name per 2026-12-03 conversation. The second external review (2026-12-03) called the choice "least differentiated" and noted that the choice is the Steward's; the review did not confirm it. First-mode bar is mentor-in-the-margin via curated Margin Notes.
+- **B.3 — First-mode *category* choice.** The Steward confirmed the **Book Reader category** per 2026-12-03 conversation — i.e., *what kind of mode ships first*: a book-reading mode with Margin Notes, rather than a chess mode or flight-sim mode or Diablo-ARPG mode. The second external review (2026-12-03) called the category "least differentiated" and noted that the choice is the Steward's; the review did not confirm it. First-mode bar is mentor-in-the-margin via curated Margin Notes. **The display name for this category is tracked separately at B.H.**
 - **B.4 — The Mirror posture.** Resolved: study hard, don't fork. Mirror-pivot reasons marked as the second external review's hypothesis, unverified pending the video.
 - **B.5 — iOS mode-code sandboxing.** Resolved to data-only forever for anything not physically in the .ipa.
 - **B.12 — Kleos board public visibility.** Removed (Article 13 §13.6).
@@ -1651,7 +1651,7 @@ For child-safety breakage, security vulnerability, or Apple-category compliance 
 - **B.E — Non-colliding title for Steward-authored originals.** Former "*The Crucible*" working title collides with Arthur Miller (1953). Rename needed.
 - **B.F — Apple's App Review posture on the pledge model.** The 3.2.2(iv) framing is the reading pending counsel. Pre-submission inquiry recommended.
 - **B.G — Succession named candidates and protocol.** Sealed amendment pending.
-- **B.H — First-mode name.** "Book-Beside-Mentor" working; "Codex" proposed.
+- **B.H — First-mode *display name*.** The player-facing name for the Book Reader category (B.3). "Book-Beside-Mentor" is the working internal name; "Codex" is the proposed display name. Steward decides before Stage 1 ships.
 - **B.I — CC-BY-SA vs other CC license for literary content.** Steward decides.
 - **B.J — Inference-cost economic model.** Required for tier pricing (Article 12 §12.5) and creator-pool sizing (Article 13 §13.1).
 - **B.K — Accrual-as-obligation for minors.** Whether accrued-but-unpaid royalties constitute a legal obligation requires counsel review.

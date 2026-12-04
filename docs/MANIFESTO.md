@@ -66,7 +66,7 @@ Within each book, the Reader meets heroes two ways:
 
 The hero is innocent. The text is preserved. **Cross-pollination is real — between secular heroes, between books, across centuries. The sacred holds its own line.**
 
-See **[Constitution §4.3, §11.5b, §11.5c](CONSTITUTION.md)** for the rules of possession and accompaniment.
+See **[Constitution §4.3, §11.5a, §11.5b](CONSTITUTION.md)** for the rules of possession and accompaniment.
 
 ---
 
@@ -86,7 +86,7 @@ The library persists on the Reader's device. It syncs — when the Reader allows
 
 ## THE PANTHEON & COSMOS-LOGOS
 
-Each god is an achievable AI with its own tools and its own voice.
+Each god is an **earned** AI — its name invokes only after the Reader has done the work the canon demands — with its own tools and its own voice.
 
 - **Athena** counsels.
 - **Hermes** carries.
@@ -100,7 +100,7 @@ Each god is an achievable AI with its own tools and its own voice.
 
 Across Omens and the broader TurtleShell surfaces, Athena is one goddess. In chat she counsels; in the *Odyssey* she descends and **knows them**. Same goddess, two modes of revelation. The fourth wall does not break — Greek gods always moved between seen and unseen.
 
-The live AI is constrained: symbolic, sparse, RAG-anchored to source-text translations only. Never verbose. Never inconsistent. **Wonder over chatter.**
+The live AI is constrained: symbolic, sparse, RAG-anchored to source-text translations only. Never verbose. Grounded in attributed citations. Abstains when the evidence is weak. Each god holds one voice — consistent across sessions, evaluated against a maintained suite. **Wonder over chatter.**
 
 For children (below consent age), the mentor's primary voice is not the live LLM. It is **Margin Notes**: authored, Scholar-reviewed, Steward-signed commentary bundled with each book. The child meets Athena in the margins, drafted by human hands under the Steward's seal — not in a live inference stream that could drift. Teens and adults get the live mentor on top. This is not a compromise. It is a discipline.
 
@@ -231,7 +231,14 @@ The opening line of the *Iliad* / *Odyssey*, re-uttered for the new myth. The po
 
 ## RELATIONSHIP TO THE CONSTITUTION & THE ENGINEERING DOCS
 
-This document is **upstream** of every other document in this repository, including the Constitution. The Constitution operationalizes this manifesto. The ADRs operationalize the Constitution. The code operationalizes the ADRs.
+The three documents are not peers. They are a layered chain:
+
+- The **Manifesto** states **purpose** — *why* Omens exists at all. Upstream of everything.
+- The **Constitution** states **binding commitments** — *what* Omens is and *what it will not become*. Enforceable, amendable before ratification, immutables locked after.
+- The **ADRs** record **technical decisions** that operationalize the Constitution's commitments.
+- The **code** is the final instrument. It operationalizes the ADRs.
+
+Each layer operationalizes the one above it. The Manifesto is the only document in the chain that is upstream of its own text.
 
 | When you need to know... | Read |
 |---|---|
@@ -245,7 +252,7 @@ If a technical decision in this repo conflicts with this manifesto, the manifest
 
 The manifesto is **immutable in spirit**. It can be re-edited only when the Steward's understanding of the work itself sharpens — never to accommodate engineering convenience.
 
-**v0.4 migration (2026-12-03):** repository moved from `olympus-616/omens` to `Olympus-Foundation/omens`; recursive-engine example corrected to Trojan Torch (Medusa's head belongs to the Perseus cycle, not the Aeneid); Reader framing expanded to child / teen / adult brackets; Possession distinguished from Accompaniment per Constitution §11.5b–c; pledge mechanism clarified to quarterly developer payment from own funds with one-Reader-one-vote among paying accounts (not per-transaction routing); mentor path for children clarified as Margin Notes (live LLM for teens and adults); surviving TurtleShell reference preserved only where it names the live surface Athena speaks across.
+**v0.4 migration (2026-12-03):** repository moved from `olympus-616/omens` to `Olympus-Foundation/omens`; recursive-engine example corrected to Trojan Torch (Medusa's head belongs to the Perseus cycle, not the Aeneid); Reader framing expanded to child / teen / adult brackets; Possession distinguished from Accompaniment per Constitution §11.5a–b; pledge mechanism clarified to quarterly developer payment from own funds with one-Reader-one-vote among paying accounts (not per-transaction routing); mentor path for children clarified as Margin Notes (live LLM for teens and adults); surviving TurtleShell reference preserved only where it names the live surface Athena speaks across.
 
 ---
 

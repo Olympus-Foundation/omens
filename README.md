@@ -15,9 +15,9 @@
 
 ---
 
-> ⚖️ **The founding document of Omens is [`docs/CONSTITUTION.md`](docs/CONSTITUTION.md).**
-> Everything in this repository — architecture, governance, economy, child protection, hard rules, amendment process — flows from there.
-> Start with the Preamble, Article 1 (*Immutable Concepts*), and Article 2 (*What Omens Is*). Three sections. Ten minutes. You will know what Omens is.
+> ⚖️ **The binding commitments of Omens — what it is, what it will not become — live in [`docs/CONSTITUTION.md`](docs/CONSTITUTION.md). The *why* upstream of those commitments lives in [`docs/MANIFESTO.md`](docs/MANIFESTO.md).**
+> Everything in this repository — architecture, governance, economy, child protection, hard rules, amendment process — flows from the Constitution; the Constitution flows from the Manifesto.
+> Start with the Manifesto, then the Constitution's Preamble, Article 1 (*Immutable Concepts*), and Article 2 (*What Omens Is*). Four reads. Fifteen minutes. You will know what Omens is and why.
 
 ---
 
@@ -123,7 +123,9 @@ omens/
 ├── LICENSE                 ← AGPL v3 (code) / CC-BY-SA proposed (literary content)
 ├── .gitignore
 └── docs/
-    ├── CONSTITUTION.md     ← the founding document
+    ├── MANIFESTO.md        ← the why; upstream of everything else
+    ├── CONSTITUTION.md     ← the binding commitments
+    ├── adr/                ← Architecture Decision Records (ADR-005 blocks Stage 1)
     └── studies/            ← Stage 0 R&D synthesis + studies
 ```
 
