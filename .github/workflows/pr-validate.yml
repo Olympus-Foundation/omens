@@ -150,6 +150,52 @@ jobs:
           echo "✓ Godot parse-check — all scripts + scenes parse cleanly"
 
   # -------------------------------------------------------------------
+  # Job 6 — Boot smoke (EOS-1 as CI)
+  # Runs the project headless for 60 frames, asserts every required boot
+  # event appears in stdout AND no ERROR / status=FAIL lines are present.
+  # -------------------------------------------------------------------
+  boot-smoke:
+    name: Boot smoke (EOS-1)
+    runs-on: ubuntu-latest
+    env:
+      GODOT_VERSION: 4.7.2-stable
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache Godot binary
+        uses: actions/cache@v4
+        with:
+          path: /tmp/godot-cache
+          key: godot-${{ env.GODOT_VERSION }}-linux-x86_64
+
+      - name: Install Godot (if not cached)
+        run: |
+          mkdir -p /tmp/godot-cache
+          if [[ ! -x /tmp/godot-cache/godot ]]; then
+              echo "→ Downloading Godot $GODOT_VERSION..."
+              curl -sSL -o /tmp/godot-cache/godot.zip \
+                  "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+              (cd /tmp/godot-cache && unzip -o -q godot.zip)
+              mv "/tmp/godot-cache/Godot_v${GODOT_VERSION}_linux.x86_64" /tmp/godot-cache/godot
+              chmod +x /tmp/godot-cache/godot
+          fi
+          sudo ln -sf /tmp/godot-cache/godot /usr/local/bin/godot
+          godot --version
+
+      - name: Boot smoke
+        run: |
+          set -euo pipefail
+          if [[ ! -d "engines/godot" ]]; then
+              echo "  (no engines/godot/ directory — skipping)"
+              exit 0
+          fi
+          output=$(godot --headless --path engines/godot --quit-after 60 2>&1 || true)
+          echo "$output"
+          echo "---"
+          chmod +x .github/scripts/check-boot-events.sh
+          echo "$output" | .github/scripts/check-boot-events.sh
+
+  # -------------------------------------------------------------------
   # Job N — All green (aggregator)
   # The single required check for branch protection on brain/2.7.x.x.
   # Depends on every other job so a failure anywhere surfaces here.
@@ -165,6 +211,7 @@ jobs:
       - hard-rule-1
       - uid-presence
       - godot-parse
+      - boot-smoke
     if: always()
     steps:
       - name: Verify all required jobs passed
@@ -176,6 +223,7 @@ jobs:
               [hard-rule-1]="${{ needs.hard-rule-1.result }}"
               [uid-presence]="${{ needs.uid-presence.result }}"
               [godot-parse]="${{ needs.godot-parse.result }}"
+              [boot-smoke]="${{ needs.boot-smoke.result }}"
           )
           failed=0
           for job in "${!results[@]}"; do
