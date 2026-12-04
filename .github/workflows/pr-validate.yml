@@ -96,6 +96,60 @@ jobs:
           .github/scripts/check-uid-presence.sh
 
   # -------------------------------------------------------------------
+  # Job 5 — Godot parse-check (every .gd + .tscn parses cleanly)
+  # Installs Godot headless (cached), runs `--editor --quit` to force
+  # a full project import. Greps the output for parse errors across
+  # ALL scripts/scenes — including ones not touched by boot.
+  # -------------------------------------------------------------------
+  godot-parse:
+    name: Godot parse (editor headless)
+    runs-on: ubuntu-latest
+    env:
+      GODOT_VERSION: 4.7.2-stable
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache Godot binary
+        id: godot-cache
+        uses: actions/cache@v4
+        with:
+          path: /tmp/godot-cache
+          key: godot-${{ env.GODOT_VERSION }}-linux-x86_64
+
+      - name: Install Godot (if not cached)
+        run: |
+          mkdir -p /tmp/godot-cache
+          if [[ ! -x /tmp/godot-cache/godot ]]; then
+              echo "→ Downloading Godot $GODOT_VERSION..."
+              curl -sSL -o /tmp/godot-cache/godot.zip \
+                  "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+              (cd /tmp/godot-cache && unzip -o -q godot.zip)
+              mv "/tmp/godot-cache/Godot_v${GODOT_VERSION}_linux.x86_64" /tmp/godot-cache/godot
+              chmod +x /tmp/godot-cache/godot
+          fi
+          sudo ln -sf /tmp/godot-cache/godot /usr/local/bin/godot
+          godot --version
+
+      - name: Parse-check (editor headless import)
+        run: |
+          set -euo pipefail
+          if [[ ! -d "engines/godot" ]]; then
+              echo "  (no engines/godot/ directory — skipping)"
+              exit 0
+          fi
+          # Editor-headless import exits 0 even on parse errors — grep output
+          # for error patterns and fail CI on any hit.
+          output=$(godot --headless --path engines/godot --editor --quit 2>&1 || true)
+          echo "$output"
+          echo "---"
+          if echo "$output" | grep -qE 'SCRIPT ERROR|Failed to load|Parse Error|ERROR: Failed'; then
+              echo ""
+              echo "::error::Godot parse errors detected (see log above)"
+              exit 1
+          fi
+          echo "✓ Godot parse-check — all scripts + scenes parse cleanly"
+
+  # -------------------------------------------------------------------
   # Job N — All green (aggregator)
   # The single required check for branch protection on brain/2.7.x.x.
   # Depends on every other job so a failure anywhere surfaces here.
@@ -110,6 +164,7 @@ jobs:
       - hard-rule-4
       - hard-rule-1
       - uid-presence
+      - godot-parse
     if: always()
     steps:
       - name: Verify all required jobs passed
@@ -120,6 +175,7 @@ jobs:
               [hard-rule-4]="${{ needs.hard-rule-4.result }}"
               [hard-rule-1]="${{ needs.hard-rule-1.result }}"
               [uid-presence]="${{ needs.uid-presence.result }}"
+              [godot-parse]="${{ needs.godot-parse.result }}"
           )
           failed=0
           for job in "${!results[@]}"; do
