@@ -46,6 +46,7 @@ const _EMAIL_KEYS: Array[String] = [
 
 
 var _ring: Array = []
+var _emitting: bool = false
 
 
 func _ready() -> void:
@@ -80,7 +81,14 @@ func _emit(level: int, category: StringName, props: Dictionary) -> void:
 	if _ring.size() > _RING_MAX:
 		_ring.pop_front()
 	print(entry.to_oneline())
+	# Re-entrancy guard: if a signal subscriber calls back into Log.*, the entry is still
+	# recorded (ring + stdout above) but we do NOT re-emit the signal. Prevents the classic
+	# observer-pattern infinite recursion. Subscribers may log freely without worrying.
+	if _emitting:
+		return
+	_emitting = true
 	log_entry_appended.emit(entry)
+	_emitting = false
 
 
 func _redact(props: Dictionary) -> Dictionary:
