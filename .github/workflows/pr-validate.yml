@@ -67,6 +67,21 @@ jobs:
           .github/scripts/check-hard-rule-4.sh
 
   # -------------------------------------------------------------------
+  # Job 3 — Hard Rule 1 (no reflection-based serialization)
+  # Constitution Article 20 §20.1 + ADR-005 GDScript idiom.
+  # Bans inst_to_dict() and str_to_var() — v1's iOS AOT scar.
+  # -------------------------------------------------------------------
+  hard-rule-1:
+    name: Hard Rule 1 (no reflection serialization)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check
+        run: |
+          chmod +x .github/scripts/check-hard-rule-1.sh
+          .github/scripts/check-hard-rule-1.sh
+
+  # -------------------------------------------------------------------
   # Job N — All green (aggregator)
   # The single required check for branch protection on brain/2.7.x.x.
   # Depends on every other job so a failure anywhere surfaces here.
@@ -79,6 +94,7 @@ jobs:
     needs:
       - secret-scan
       - hard-rule-4
+      - hard-rule-1
     if: always()
     steps:
       - name: Verify all required jobs passed
@@ -87,6 +103,7 @@ jobs:
           declare -A results=(
               [secret-scan]="${{ needs.secret-scan.result }}"
               [hard-rule-4]="${{ needs.hard-rule-4.result }}"
+              [hard-rule-1]="${{ needs.hard-rule-1.result }}"
           )
           failed=0
           for job in "${!results[@]}"; do
