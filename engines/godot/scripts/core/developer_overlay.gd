@@ -33,8 +33,12 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _toggle() -> void:
+	# Deliberately NOT emitting a log event here. Dev tools observe the system
+	# silently — they do not narrate their own state back into the channel they
+	# display. The toggle is a UI nicety for the developer; the log is for
+	# load-bearing system events. See CLAUDE.md § "The log is for the system,
+	# not for the tools that observe it."
 	visible = not visible
-	Log.debug(&"omens.overlay.toggled", {"visible": visible})
 
 
 func _on_log_entry_appended(entry) -> void:

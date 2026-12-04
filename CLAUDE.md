@@ -60,6 +60,23 @@ Full operational spec: **[`engines/godot/README.md`](engines/godot/README.md)**.
 
 Platform-specific log paths (iOS, Android, web, offgrid) land when those platforms become iterable. Each platform ships with its log-visibility wrapper before iteration opens. **The principle does not bend across platforms; the mechanism adapts.**
 
+### The log is for the system, not for the tools that observe it
+
+The sister principle to EOS-1. **Dev tools observe the system silently; they do not log their own state back into the channel they display.**
+
+Allowed in the log:
+- Boot events for any subsystem, including dev tools (`omens.<subsystem>.ready` fires exactly once per session; it announces presence).
+- Errors and warnings from any code path.
+- Business actions (auth, scene load, pantheon call, model render, mode transition, content fetch).
+- State transitions of the application (session established, scene changed, mode activated).
+
+**Forbidden** in the log — the slow self-referential feedback loop that fills the signal channel with noise about the noise-display tool:
+- Dev tool state changes (overlay visibility toggled, inspector tab changed, capability clicked in the harness, log panel paused/resumed).
+- UI widget internal state (scroll position, hover, focus).
+- Observer feedback (anything that happens *because* a dev tool is displayed or clicked).
+
+If you let dev tools narrate themselves, the log becomes a transcript of the observer rather than the system. The `DevOverlay._toggle()` function deliberately does NOT emit a log event — it's the canonical example of this rule in code; see the comment there.
+
 ---
 
 ## Git workflow
