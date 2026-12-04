@@ -1637,6 +1637,7 @@ For child-safety breakage, security vulnerability, or Apple-category compliance 
 ### B.1 Resolved or substantively informed
 
 - **B.3 — First-mode *category* choice.** The Steward confirmed the **Book Reader category** per 2026-12-03 conversation — i.e., *what kind of mode ships first*: a book-reading mode with Margin Notes, rather than a chess mode or flight-sim mode or Diablo-ARPG mode. The second external review (2026-12-03) called the category "least differentiated" and noted that the choice is the Steward's; the review did not confirm it. First-mode bar is mentor-in-the-margin via curated Margin Notes. **The display name for this category is tracked separately at B.H.**
+- **B.A — Shell scripting language.** **Resolved 2026-12-04: GDScript.** See ADR-005. Article 20 §20.1 Hard Rules 1–4 are now resolved to GDScript idioms. Stage 1 unblocked.
 - **B.4 — The Mirror posture.** Resolved: study hard, don't fork. Mirror-pivot reasons marked as the second external review's hypothesis, unverified pending the video.
 - **B.5 — iOS mode-code sandboxing.** Resolved to data-only forever for anything not physically in the .ipa.
 - **B.12 — Kleos board public visibility.** Removed (Article 13 §13.6).
@@ -1644,7 +1645,7 @@ For child-safety breakage, security vulnerability, or Apple-category compliance 
 
 ### B.2 Still open (highest priority)
 
-- **B.A — Shell scripting language ADR (C# vs GDScript).** Load-bearing. Must land before Stage 1. See ADR-005.
+- ~~**B.A — Shell scripting language ADR (C# vs GDScript).**~~ **Resolved 2026-12-04: GDScript** — moved to B.1 above. See ADR-005.
 - **B.B — Olympus-Foundation entity structure.** LLC or 501(c)(3) as App Store seller. Legal review required.
 - **B.C — State commercial co-venture laws.** ~20 U.S. states regulate "purchases benefit a cause" advertising. Written agreements with each named charity required.
 - **B.D — AGPL and App Store compatibility.** Counsel required.
