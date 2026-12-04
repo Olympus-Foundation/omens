@@ -105,13 +105,13 @@ There is no ship date. **Ratification requires** at least one mode played by ≥
 
 For first-time visitors, in order:
 
-1. **[`docs/CONSTITUTION.md`](docs/CONSTITUTION.md)** — the founding document. Required reading.
-2. **This README** — repository orientation, architecture summary, branch model.
-3. **[`LICENSE`](LICENSE)** — GNU AGPL v3 for code; CC-BY-SA (proposed) for literary content.
+1. **[`docs/MANIFESTO.md`](docs/MANIFESTO.md)** — the *why*. Upstream of the Constitution; the mythic-technical thesis.
+2. **[`docs/CONSTITUTION.md`](docs/CONSTITUTION.md)** — the founding document. The operationalization of the Manifesto. Required reading.
+3. **This README** — repository orientation, architecture summary, branch model.
+4. **[`LICENSE`](LICENSE)** — GNU AGPL v3 for code; CC-BY-SA (proposed) for literary content.
 
 Deeper reading tracks, landing as follow-up PRs:
 
-- `docs/MANIFESTO.md` — upstream of the constitution.
 - `docs/adr/` — Architecture Decision Records. **ADR-005 (shell scripting language) blocks Stage 1.**
 - `docs/studies/` — reference-project studies per [Constitution Article 22](docs/CONSTITUTION.md).
 
