@@ -30,9 +30,9 @@ engines/*/exports/ios/build/
 *.xcodeproj/xcuserdata/
 *.xcworkspace/xcuserdata/
 
-# Symlinks (engine-side universal content; recreated per-dev)
-engines/*/assets
-engines/*/content
+# (v1 used symlinks at engines/*/assets and engines/*/content pointing at
+#  universal repo-root trees. v2 keeps real directories inside the engine so
+#  Godot's resource system can import them natively. Rule removed.)
 
 # Editor + OS
 .DS_Store
