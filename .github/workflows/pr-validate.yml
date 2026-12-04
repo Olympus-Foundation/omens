@@ -182,6 +182,19 @@ jobs:
           sudo ln -sf /tmp/godot-cache/godot /usr/local/bin/godot
           godot --version
 
+      - name: Pre-import (build .godot/ cache before running main scene)
+        run: |
+          # Fresh checkout has no .godot/ cache, so global_script_class_cache.cfg
+          # doesn't exist and autoloads can't resolve cross-file class_name refs
+          # at parse time. --editor --quit forces a full import that populates the
+          # cache, after which the main-scene run below can resolve class_names.
+          # This matches what tools/export-web.sh does before exporting, and what
+          # the editor does on first open locally.
+          if [[ ! -d "engines/godot" ]]; then
+              exit 0
+          fi
+          godot --headless --path engines/godot --editor --quit >/dev/null 2>&1 || true
+
       - name: Boot smoke
         run: |
           set -euo pipefail
