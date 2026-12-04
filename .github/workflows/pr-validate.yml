@@ -1,0 +1,89 @@
+name: PR Validation
+
+# Fires on every PR into brain/2.7.x.x (and every subsequent push to the PR
+# branch) AND on push to brain/2.7.x.x itself (post-merge sanity). Each job
+# becomes an independent green check on the PR. Scope grows one job per commit.
+#
+# Phase 1: secret scan + Hard Rule greps + UID presence + TSCN validity +
+#          Godot parse-check + boot-smoke + web-export dry-run + all-green.
+# Phase 2: Netlify handles PR deploy previews + brain-tip prod deploy — no
+#          workflow files here for deploy (Netlify's GitHub App does it).
+#
+# Pattern mirrors Olympus-Foundation/grid/.github/workflows/pr-validate.yml.
+
+on:
+  pull_request:
+    branches:
+      - 'brain/2.7.x.x'
+  push:
+    branches:
+      - 'brain/2.7.x.x'
+  workflow_dispatch:
+
+concurrency:
+  group: pr-validate-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: write
+  checks: write
+
+jobs:
+
+  # -------------------------------------------------------------------
+  # Job 1 — Secret scan (TruffleHog)
+  # Catches accidentally-committed tokens / keys / credentials. Drop-in
+  # from grid. Fast, no external deps beyond the action itself.
+  # -------------------------------------------------------------------
+  secret-scan:
+    name: Secret scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Run TruffleHog
+        uses: trufflesecurity/trufflehog@main
+        with:
+          path: ./
+          base: ${{ github.event.repository.default_branch }}
+          head: HEAD
+          extra_args: --only-verified
+
+  # -------------------------------------------------------------------
+  # Job N — All green (aggregator)
+  # The single required check for branch protection on brain/2.7.x.x.
+  # Depends on every other job so a failure anywhere surfaces here.
+  # Grows the `needs:` list + the results map as each subsequent commit
+  # adds another job.
+  # -------------------------------------------------------------------
+  all-green:
+    name: All checks green
+    runs-on: ubuntu-latest
+    needs:
+      - secret-scan
+    if: always()
+    steps:
+      - name: Verify all required jobs passed
+        run: |
+          set -euo pipefail
+          declare -A results=(
+              [secret-scan]="${{ needs.secret-scan.result }}"
+          )
+          failed=0
+          for job in "${!results[@]}"; do
+              status="${results[$job]}"
+              icon="✓"
+              if [[ "$status" != "success" ]]; then
+                  icon="✗"
+                  failed=1
+              fi
+              printf '  %s %-35s %s\n' "$icon" "$job" "$status"
+          done
+          echo ""
+          if [[ $failed -eq 1 ]]; then
+              echo "::error::One or more required checks failed."
+              exit 1
+          fi
+          echo "✓ All required checks passed."
