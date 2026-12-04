@@ -1,0 +1,117 @@
+class_name LogService
+extends Node
+
+
+signal log_entry_appended(entry)
+
+
+enum Level { DEBUG, INFO, WARN, ERROR }
+
+
+class Entry extends RefCounted:
+	var level: int
+	var category: StringName
+	var props: Dictionary
+	var timestamp_ms: int
+
+	func _init(level_: int, category_: StringName, props_: Dictionary, timestamp_: int) -> void:
+		level = level_
+		category = category_
+		props = props_
+		timestamp_ms = timestamp_
+
+	func level_name() -> String:
+		match level:
+			LogService.Level.DEBUG: return "DEBUG"
+			LogService.Level.INFO: return "INFO"
+			LogService.Level.WARN: return "WARN"
+			LogService.Level.ERROR: return "ERROR"
+		return "???"
+
+	func to_oneline() -> String:
+		var props_str := ""
+		for key in props:
+			props_str += " " + String(key) + "=" + str(props[key])
+		return "%s %s%s" % [level_name(), category, props_str]
+
+
+const _RING_MAX: int = 2048
+
+const _SENSITIVE_KEY_PATTERNS: Array[String] = [
+	"token", "jwt", "api_key", "apikey", "authorization", "secret", "password", "bearer"
+]
+const _EMAIL_KEYS: Array[String] = [
+	"email", "user_email", "reader_email"
+]
+
+
+var _ring: Array = []
+
+
+func _ready() -> void:
+	info(&"omens.log.service.ready", {"ring_max": _RING_MAX, "version": "0.1"})
+
+
+func debug(category: StringName, props: Dictionary = {}) -> void:
+	_emit(Level.DEBUG, category, props)
+
+
+func info(category: StringName, props: Dictionary = {}) -> void:
+	_emit(Level.INFO, category, props)
+
+
+func warn(category: StringName, props: Dictionary = {}) -> void:
+	_emit(Level.WARN, category, props)
+
+
+func error(category: StringName, props: Dictionary = {}) -> void:
+	_emit(Level.ERROR, category, props)
+
+
+func recent(n: int = 100) -> Array:
+	var start: int = max(0, _ring.size() - n)
+	return _ring.slice(start)
+
+
+func _emit(level: int, category: StringName, props: Dictionary) -> void:
+	var safe_props := _redact(props)
+	var entry := Entry.new(level, category, safe_props, Time.get_ticks_msec())
+	_ring.append(entry)
+	if _ring.size() > _RING_MAX:
+		_ring.pop_front()
+	print(entry.to_oneline())
+	log_entry_appended.emit(entry)
+
+
+func _redact(props: Dictionary) -> Dictionary:
+	var out := {}
+	for key in props:
+		var key_lower := String(key).to_lower()
+		if _is_sensitive_key(key_lower):
+			out[key] = "***"
+		elif _is_email_key(key_lower):
+			out[key] = _domain_only(String(props[key]))
+		else:
+			out[key] = props[key]
+	return out
+
+
+func _is_sensitive_key(k: String) -> bool:
+	for pattern in _SENSITIVE_KEY_PATTERNS:
+		if k.contains(pattern):
+			return true
+	return false
+
+
+func _is_email_key(k: String) -> bool:
+	for pattern in _EMAIL_KEYS:
+		if k == pattern:
+			return true
+	return false
+
+
+func _domain_only(email: String) -> String:
+	var at_idx := email.find("@")
+	if at_idx < 0:
+		return "***"
+	return "***@" + email.substr(at_idx + 1)

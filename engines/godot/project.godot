@@ -16,6 +16,10 @@ run/main_scene="res://scenes/splash.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 config/icon="res://icon.svg"
 
+[autoload]
+
+Log="*res://scripts/core/log.gd"
+
 [rendering]
 
 renderer/rendering_method="gl_compatibility"

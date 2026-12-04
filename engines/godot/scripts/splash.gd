@@ -3,4 +3,4 @@ extends Control
 
 
 func _ready() -> void:
-	print("omens.splash.ready scene=%s" % scene_file_path)
+	Log.info(&"omens.splash.ready", {"scene": scene_file_path})
