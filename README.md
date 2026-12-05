@@ -1,6 +1,14 @@
+<div align="center">
+
+<img src="https://raw.githubusercontent.com/Olympus-Foundation/omens/brain/2.7.x.x/.github/hero.png" alt="Guardians of Olympus — Omens" width="100%" />
+
 # Omens
 
-**A library of books and modes, accompanied by a mentor.**
+*A library of books and modes, accompanied by a mentor.*
+
+</div>
+
+---
 
 > *Freedom from tyranny.*
 > *Reduction of suffering.*
