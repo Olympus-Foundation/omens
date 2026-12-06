@@ -132,11 +132,13 @@ If a fix requires a change outside scope, write a short brief and tell the Stewa
 
 ---
 
-## State as of this writing (2026-12-04)
+## State as of this writing (2026-12-05)
 
-- **PR #1 merged**: Manifesto v0.4 + Constitution v0.3.2 (paper phase closed) + ADR-005 (GDScript, decided) + ADR-006 through ADR-014 (Proposed stubs).
-- **PR #2 open**: hello-world scaffold — minimum runnable Godot project at `engines/godot/` with splash scene + first GDScript emitting `omens.splash.ready` via `print()`.
-- **Stage 1 unblocked** (ADR-005 decided). Next kernel autoloads (`AuthSession`, `RngService`, `AgentClient`, `CanonCatalog`) land commit by commit.
+- **PR #1 merged** (2026-12-04): Manifesto v0.4 + Constitution v0.3.2 (paper phase closed) + ADR-005 (GDScript, decided) + ADR-006 through ADR-014 (Proposed stubs).
+- **PR #2 merged** (2026-12-04): foundation — kernel autoloads (`Log`, `BuildInfo`, `Rng`, `Capabilities`, `DevOverlay`), harness, web + iOS export presets, CI.
+- **PR #3 merged** (2026-12-05): repo hero image.
+- **Stage 1 in progress** (ADR-005 decided). Remaining kernel autoloads (`AuthSession`, `AgentClient`, `CanonCatalog`) land commit by commit.
+- **Platforms in active development:** macOS (original) and Windows (added 2026-12-05). Each needs its own log path wired before Godot iteration on it counts as validated.
 - **Pre-ratification.** The fifteen immutables in Constitution Article 1 are not yet locked. They lock only when §23.3's ratification gate passes (≥10 unaffiliated Readers, ≥5 of them children with parental permission, ≥3 returning unprompted, first-mode margin notes complete for one chapter, legal counsel review on Appendix B open questions).
 
 ---
