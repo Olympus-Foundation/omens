@@ -98,12 +98,12 @@ cat ~/Library/Application\ Support/Godot/app_userdata/Omens/logs/godot.log
 
 ### Platform-specific log paths (for future reference)
 
-Current setup covers macOS desktop. When Omens ships to additional platforms, logs come from different sources — each must be routed into the AI's visibility before that platform is considered iterable:
+Current setup covers macOS and Windows desktop. When Omens ships to additional platforms, logs come from different sources — each must be routed into the AI's visibility before that platform is considered iterable:
 
 | Platform | Log location | Status |
 |---|---|---|
 | **macOS editor** | `~/Library/Application Support/Godot/app_userdata/Omens/logs/godot.log` | **✅ wired now** |
-| **Windows editor** | `%APPDATA%\Godot\app_userdata\Omens\logs\godot.log` (Git Bash: `"$APPDATA/Godot/app_userdata/Omens/logs/godot.log"`) | ⏳ path documented; not yet observed on disk |
+| **Windows editor** | `%APPDATA%\Godot\app_userdata\Omens\logs\godot.log` (Git Bash: `"$APPDATA/Godot/app_userdata/Omens/logs/godot.log"`) | **✅ wired now** |
 | **iOS device** | `tools/pull-iphone-logs.sh` equivalent (not yet in v2; lift from v1 when iOS iteration opens) | ⏳ pending |
 | **Android device** | `adb logcat` filtered to Godot tag; wrapper script TBD | ⏳ pending |
 | **Web (browser)** | Browser DevTools console; headless Chrome → stdout wrapper TBD | ⏳ pending |
