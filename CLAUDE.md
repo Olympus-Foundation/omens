@@ -43,7 +43,11 @@ This is the Steward's EOS-1 principle for the AI agent working in this repo: *th
 When iterating in Godot, always have the current session log open:
 
 ```bash
+# macOS
 tail -f ~/Library/Application\ Support/Godot/app_userdata/Omens/logs/godot.log
+
+# Windows (Git Bash) — PowerShell / Explorer: %APPDATA%\Godot\app_userdata\Omens\logs\godot.log
+tail -f "$APPDATA/Godot/app_userdata/Omens/logs/godot.log"
 ```
 
 Any change to a scene, a script, or `project.godot` — read the log afterward and report what you saw. "The editor opened and I didn't see any errors" is **not** validation; it's assumption.
