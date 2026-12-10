@@ -2,7 +2,7 @@
 
 - **Status:** Accepted 2026-12-04. Carries forward the engine decision from v1 ADR-002 (2026-05-07) with two amendments: version pin moves from 4.6.2 → current-stable branch (4.7.x as of this ADR), and the build switches from Mono (.NET) → stock (no .NET runtime) per ADR-005.
 - **Date opened:** 2026-12-04
-- **Author:** Claude (alchemisthomer agent)
+- **Author:** Steward
 - **Deciders:** Steward (G. W. Homer / @alchemisthomer).
 - **Supersedes:** v1 `olympus-616/omens/docs/adr/ADR-002-godot-as-launch-engine.md` (accepted 2026-05-07). That ADR picked **Godot 4.6.2 .NET (Mono)**. This ADR revises both the version and the build flavor for Omens v2.
 

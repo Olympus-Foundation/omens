@@ -2,7 +2,7 @@
 
 **Subject:** [Dialogic 2](https://github.com/dialogic-godot/dialogic) — a mature Godot 4 plugin for dialogue systems, visual novels, and character management. 6,204 stars, MIT, last push 2026-11-19, Godot 4.5+.
 **Studied:** 2026-12-03
-**Study author:** Claude (alchemisthomer agent), Stage 0 R&D
+**Study author:** Steward, Stage 0 R&D
 **Why we study it:** Dialogic is (a) directly relevant as the underlying engine for Dialogic-category modes per Constitution Article 7.1 (Reader, text adventure, Ren'Py-style modes), and (b) the clearest reference for a mature Godot plugin architecture — a pattern Omens's shell can adopt wholesale for kernel services and mode-family plugins.
 
 ---

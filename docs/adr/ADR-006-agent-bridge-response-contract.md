@@ -2,7 +2,7 @@
 
 - **Status:** Proposed — opened by ChatGPT external review 2026-12-03. Blocks Stage 2 (post-kernel).
 - **Date opened:** 2026-12-03
-- **Author:** Claude (alchemisthomer agent)
+- **Author:** Steward
 - **Deciders:** Steward (G. W. Homer / @alchemisthomer).
 
 ---

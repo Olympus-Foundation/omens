@@ -2,7 +2,7 @@
 
 **Subject:** Godot 4's built-in multiplayer stack (MultiplayerAPI, MultiplayerPeer family, MultiplayerSpawner, MultiplayerSynchronizer).
 **Studied:** 2026-12-03
-**Study author:** Claude (alchemisthomer agent), Stage 0 R&D
+**Study author:** Steward, Stage 0 R&D
 **Why we study it:** Constitution Article 8 commits Omens to multiplayer as a day-one shell primitive with pluggable backends (cloud / LAN / loopback / offgrid). Godot 4's built-ins are the first place to look before building anything custom. This study answers: what does the engine give us for free, what do we have to build on top, and what are the known footguns.
 
 ---

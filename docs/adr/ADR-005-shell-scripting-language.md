@@ -1,9 +1,9 @@
 # ADR-005 — Shell Scripting Language
 
-- **Status:** **Accepted — GDScript. Decided 2026-12-04 by the Steward (delegated to Claude; commit `<see trailer>`).** Stage 1 unblocked.
+- **Status:** **Accepted — GDScript. Decided 2026-12-04 by the Steward (delegated to the omens agent).** Stage 1 unblocked.
 - **Date opened:** 2026-12-03
 - **Date decided:** 2026-12-04
-- **Author:** Claude (alchemisthomer agent)
+- **Author:** Steward
 - **Deciders:** Steward (G. W. Homer / @alchemisthomer). Steward delegated the call explicitly on 2026-12-04 after reading the full canvas and the v1 retrospective.
 - **Supersedes:** Nothing. v1 Omens was built in C# via Godot Mono; Article 21 §21.2 holds the v1 integration libraries as "reference only" and §21.3 throws the v1 scenes. This ADR makes the forward choice, not a supersession.
 

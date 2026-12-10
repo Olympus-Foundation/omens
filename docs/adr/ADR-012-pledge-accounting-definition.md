@@ -2,7 +2,7 @@
 
 - **Status:** Proposed — opened by ChatGPT external review 2026-12-03. Blocks ratification and the first quarterly pledge.
 - **Date opened:** 2026-12-03
-- **Author:** Claude (alchemisthomer agent)
+- **Author:** Steward
 - **Deciders:** Steward (G. W. Homer / @alchemisthomer). Counsel review required. Independent audit review required before first pledge.
 
 ---

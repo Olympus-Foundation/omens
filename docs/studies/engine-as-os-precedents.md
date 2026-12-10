@@ -2,7 +2,7 @@
 
 **Subject:** Roblox, Unreal Editor for Fortnite (UEFN) + Verse, and Dreams (Media Molecule / Sony) — the three serious attempts at the "engine is the platform" architecture that Omens is adopting.
 **Studied:** 2026-12-03
-**Study author:** Claude (alchemisthomer agent), Stage 0 R&D
+**Study author:** Steward, Stage 0 R&D
 **Why we study them:** Constitution Article 2 claims Omens is an operating system, not a game. That claim is architectural; three companies have shipped at scale on the same claim. Their choices — scripting language, sandboxing model, authoring tier, content moderation, revenue split, platform targeting — are the body of evidence Omens should learn from before building.
 
 ---

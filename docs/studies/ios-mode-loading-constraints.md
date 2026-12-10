@@ -2,7 +2,7 @@
 
 **Subject:** Apple App Store Review Guidelines applied to Omens's mode system (Constitution Article 7 §7.8, resolving Appendix B.5). Specifically: can user-authored modes exist on iOS? Under what conditions? What architectural postures does Apple require?
 **Studied:** 2026-12-03
-**Study author:** Claude (alchemisthomer agent), Stage 0 R&D
+**Study author:** Steward, Stage 0 R&D
 **Why we study it:** This is the constitutional go/no-go question for user-authored content on iOS. The Mirror sidestepped it by skipping iOS. Omens's iOS-first commitment requires us to answer it affirmatively or constrain the architecture accordingly.
 
 ---

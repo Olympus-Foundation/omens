@@ -2,7 +2,7 @@
 
 **Subject:** The Mirror (a.k.a. "Mirror Classic") — an open-source Roblox / UEFN alternative built on Godot by The Mirror Megaverse Inc.
 **Studied:** 2026-12-03
-**Study author:** Claude (alchemisthomer agent), Stage 0 R&D
+**Study author:** Steward, Stage 0 R&D
 **Why we study it:** Per Constitution Article 22 — The Mirror is the closest architectural precedent to the Omens OS framing. A Godot-based platform where users author games as declarative content bundles that plug into a shared shell. The study tests whether Omens's "shell + modes" architecture has already been built, what worked, what broke, and — critically — why The Mirror team decided to abandon Godot for V2.
 
 ---

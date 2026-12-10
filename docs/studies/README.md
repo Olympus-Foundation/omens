@@ -1,7 +1,7 @@
 # Stage 0 R&D — Synthesis
 
 **Studies completed:** 2026-12-03 (while the Steward was reviewing the Constitution)
-**Author:** Claude (alchemisthomer agent)
+**Author:** Steward
 **Scope:** Per the Steward's nexus-event direction — "begin your research while I work on the document edits." Five studies produced; all committed to this feature branch; all signed.
 
 This README is the **synthesis** — one document pulling the five studies into actionable recommendations. Read this first; drill into individual studies for depth.
