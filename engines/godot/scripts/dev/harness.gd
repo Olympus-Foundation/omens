@@ -37,12 +37,14 @@ var _tree: Tree
 var _cap_title: Label
 var _cap_category: Label
 var _cap_description: Label
+var _param_box: VBoxContainer
 var _run_button: Button
 var _result_pane: RichTextLabel
 var _log_view: RichTextLabel
 
 var _selected_capability: Capability = null
 var _tree_items_by_id: Dictionary = {}  # StringName → TreeItem
+var _param_fields: Array[Dictionary] = []  # [{descriptor, control}] for the selected capability
 
 
 func _ready() -> void:
@@ -193,6 +195,10 @@ func _build_detail_pane(parent: HSplitContainer) -> void:
 	_cap_description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	vbox.add_child(_cap_description)
 
+	_param_box = VBoxContainer.new()
+	_param_box.add_theme_constant_override("separation", 4)
+	vbox.add_child(_param_box)
+
 	var spacer1 := Control.new()
 	spacer1.custom_minimum_size = Vector2(0, 8)
 	vbox.add_child(spacer1)
@@ -279,8 +285,112 @@ func _on_tree_item_selected() -> void:
 		String(_selected_capability.category()),
 	]
 	_cap_description.text = _selected_capability.description()
-	_run_button.disabled = false
+	_build_param_form(_selected_capability.parameter_schema())
+	_update_run_enabled()
 	_result_pane.text = "[color=#888]— no run yet this session —[/color]"
+
+
+# ─── Parameter form ──────────────────────────────────────────────────────────
+#
+# Built from parameter_schema(); see scripts/core/capability.gd for the
+# descriptor keys. Form state is UI state: it is never logged.
+
+
+func _build_param_form(schema: Array[Dictionary]) -> void:
+	for child in _param_box.get_children():
+		child.queue_free()
+	_param_fields.clear()
+	for descriptor: Dictionary in schema:
+		var label := Label.new()
+		label.text = String(descriptor.get("name", &""))
+		if descriptor.get("required", false):
+			label.text += " *"
+		label.tooltip_text = str(descriptor.get("hint", ""))
+		label.add_theme_color_override("font_color", Color(0.65, 0.65, 0.70))
+		_param_box.add_child(label)
+		var control := _make_param_control(descriptor)
+		control.tooltip_text = label.tooltip_text
+		_param_box.add_child(control)
+		_param_fields.append({"descriptor": descriptor, "control": control})
+
+
+func _make_param_control(descriptor: Dictionary) -> Control:
+	var type: int = descriptor.get("type", TYPE_STRING)
+	var default: Variant = descriptor.get("default", null)
+	var choices: Array = descriptor.get("choices", [])
+	if not choices.is_empty():
+		var option := OptionButton.new()
+		for choice in choices:
+			option.add_item(str(choice))
+		var index := choices.find(default)
+		option.selected = index if index >= 0 else 0
+		option.item_selected.connect(func(_i: int) -> void: _update_run_enabled())
+		return option
+	match type:
+		TYPE_BOOL:
+			var check := CheckBox.new()
+			check.button_pressed = bool(default) if default != null else false
+			return check
+		TYPE_INT, TYPE_FLOAT:
+			var spin := SpinBox.new()
+			spin.allow_greater = true
+			spin.allow_lesser = true
+			spin.step = 1.0 if type == TYPE_INT else 0.01
+			spin.value = float(default) if default != null else 0.0
+			return spin
+		_:
+			if descriptor.get("multiline", false):
+				var box := TextEdit.new()
+				box.custom_minimum_size = Vector2(0, 96)
+				box.text = str(default) if default != null else ""
+				box.text_changed.connect(_update_run_enabled)
+				return box
+			var line := LineEdit.new()
+			line.text = str(default) if default != null else ""
+			line.text_changed.connect(func(_t: String) -> void: _update_run_enabled())
+			return line
+
+
+func _param_value(field: Dictionary) -> Variant:
+	var descriptor: Dictionary = field.descriptor
+	var control: Control = field.control
+	var type: int = descriptor.get("type", TYPE_STRING)
+	if control is OptionButton:
+		return descriptor.get("choices", [])[control.selected]
+	if control is CheckBox:
+		return control.button_pressed
+	if control is SpinBox:
+		return int(control.value) if type == TYPE_INT else control.value
+	if control is TextEdit or control is LineEdit:
+		var text: String = control.text
+		if type == TYPE_ARRAY:
+			var items: Array = []
+			for part in text.split(",", false):
+				items.append(part.strip_edges())
+			return items
+		return text
+	return null
+
+
+func _collect_params() -> Dictionary:
+	var params: Dictionary = {}
+	for field: Dictionary in _param_fields:
+		params[StringName(field.descriptor.get("name", &""))] = _param_value(field)
+	return params
+
+
+func _update_run_enabled() -> void:
+	if _selected_capability == null:
+		_run_button.disabled = true
+		return
+	for field: Dictionary in _param_fields:
+		if not field.descriptor.get("required", false):
+			continue
+		var value: Variant = _param_value(field)
+		if value is String and value.strip_edges() == "":
+			_run_button.disabled = true
+			return
+	_run_button.disabled = false
 
 
 # ─── Run ─────────────────────────────────────────────────────────────────────
@@ -291,13 +401,12 @@ func _on_run_pressed() -> void:
 		return
 	_run_button.disabled = true
 	_result_pane.text = "[color=#aaa]running...[/color]"
-	# Parameter form is not yet implemented — pass empty params.
-	var ctx = Capabilities.run(_selected_capability.id())
+	var ctx = Capabilities.run(_selected_capability.id(), _collect_params())
 	ctx.finished.connect(_on_capability_finished)
 
 
 func _on_capability_finished(result) -> void:
-	_run_button.disabled = _selected_capability == null
+	_update_run_enabled()
 	var status_color: String = _status_color(result.status)
 	var data_str := ""
 	if not result.data.is_empty():

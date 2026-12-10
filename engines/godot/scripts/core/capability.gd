@@ -46,6 +46,7 @@ func description() -> String:
 #   required : bool        — if true, harness disables Run button until this param has a value
 #   hint     : String      — tooltip in the harness form; one line
 #   choices  : Array       — OPTIONAL; if present, harness renders an OptionButton
+#   multiline: bool        — OPTIONAL; TYPE_STRING only; harness renders a multi-line box
 func parameter_schema() -> Array[Dictionary]:
 	return []
 
