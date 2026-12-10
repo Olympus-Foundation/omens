@@ -24,8 +24,13 @@ PUBLISH_DIR="public"
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$REPO_ROOT"
 
+# The build base is not writable on every build image; fall back to a temp folder.
 CACHE_DIR="${RUNNER_TEMP:-${NETLIFY_BUILD_BASE:-/tmp}}/omens-godot-cache"
-mkdir -p "$CACHE_DIR"
+if ! mkdir -p "$CACHE_DIR" 2>/dev/null; then
+    CACHE_DIR="${TMPDIR:-/tmp}/omens-godot-cache"
+    mkdir -p "$CACHE_DIR"
+    echo "→ Build base not writable; caching in $CACHE_DIR"
+fi
 
 # ─── Locate or install Godot binary ───────────────────────────────────────────
 
