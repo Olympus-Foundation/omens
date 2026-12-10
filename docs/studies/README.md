@@ -191,7 +191,7 @@ Progress: **~6 of 15 open questions resolved or substantively informed.** The re
 ## Where we are and where we go
 
 **Where we are (2026-12-03):**
-- Constitution v0.1 drafted, PR #1 open against `brain/2.7.x.x`.
+- Constitution v0.1 drafted, opened as a pull request against `brain/2.7.x.x`.
 - Five Stage 0 R&D studies landed on the same feature branch.
 - SSH + signing configured (commit verification pending Steward registration of the signing key on GitHub).
 - Repo at `github.com/Olympus-Foundation/omens` is public, AGPL-3.0, branch-protected.
