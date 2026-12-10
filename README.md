@@ -216,4 +216,3 @@ The 7% tithe is immutable ([Constitution Article 1 §1.1.2](docs/CONSTITUTION.md
 > *Λόγος ↻ Λόγος*
 >
 > `Γένοιτο.`
-<!-- deploy preview marker -->
