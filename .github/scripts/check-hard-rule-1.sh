@@ -33,7 +33,7 @@ while IFS= read -r file; do
         echo "$matches" | sed 's/^/    /'
         violations=$((violations + 1))
     fi
-done < <(find engines/godot -name '*.gd' -type f)
+done < <(find engines/godot -path engines/godot/addons -prune -o -name '*.gd' -type f -print)  # vendored addons are third-party, never shipped in a release build
 
 if [[ $violations -gt 0 ]]; then
     echo ""
