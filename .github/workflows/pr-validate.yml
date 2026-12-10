@@ -1,0 +1,403 @@
+name: PR Validation
+
+# Fires on every PR into brain/2.7.x.x (and every subsequent push to the PR
+# branch) AND on push to brain/2.7.x.x itself (post-merge sanity). Each job
+# becomes an independent green check on the PR. Scope grows one job per commit.
+#
+# Phase 1: secret scan + Hard Rule greps + UID presence + TSCN validity +
+#          Godot parse-check + boot-smoke + web-export dry-run + unit tests
+#          (gdUnit4) + all-green.
+# Phase 2: Netlify handles PR deploy previews + brain-tip prod deploy — no
+#          workflow files here for deploy (Netlify's GitHub App does it).
+#
+# Pattern mirrors Olympus-Foundation/grid/.github/workflows/pr-validate.yml.
+
+on:
+  pull_request:
+    branches:
+      - 'brain/2.7.x.x'
+  push:
+    branches:
+      - 'brain/2.7.x.x'
+  workflow_dispatch:
+
+concurrency:
+  group: pr-validate-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+
+  # -------------------------------------------------------------------
+  # Job 1 — Secret scan (TruffleHog)
+  # Catches accidentally-committed tokens / keys / credentials. Drop-in
+  # from grid. Fast, no external deps beyond the action itself.
+  # -------------------------------------------------------------------
+  secret-scan:
+    name: Secret scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      # On a push to brain the default branch IS HEAD, and the action refuses a
+      # base equal to its head: every push to brain failed here. So the range is
+      # the PR's own base..head on a pull request, and before..after on a push.
+      - name: Run TruffleHog
+        uses: trufflesecurity/trufflehog@4ef51f69ca6347aaa76a5e64a87eac9c0c909f71 # v3.100.1
+        with:
+          path: ./
+          base: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+          head: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+          # Release v3.100.1; the digest is the registry's own for its tag 3.100.1.
+          version: "3.100.1@sha256:9c7a8325d43a4af2960d3f21d61a08981d8a1bf0542e007efa2e47097e386452"
+          extra_args: --results=verified,unknown
+
+  # -------------------------------------------------------------------
+  # Job 2 — Hard Rule 4 (no raw RNG outside RngService)
+  # Constitution Article 20 §20.1 + ADR-005 GDScript idiom.
+  # Fast, no external deps. Grep over engines/godot/**/*.gd.
+  # -------------------------------------------------------------------
+  hard-rule-4:
+    name: Hard Rule 4 (no raw RNG)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Check
+        run: |
+          chmod +x .github/scripts/check-hard-rule-4.sh
+          .github/scripts/check-hard-rule-4.sh
+
+  # -------------------------------------------------------------------
+  # Job 3 — Hard Rule 1 (no reflection-based serialization)
+  # Constitution Article 20 §20.1 + ADR-005 GDScript idiom.
+  # Bans inst_to_dict() and str_to_var() — v1's iOS AOT scar.
+  # -------------------------------------------------------------------
+  hard-rule-1:
+    name: Hard Rule 1 (no reflection serialization)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Check
+        run: |
+          chmod +x .github/scripts/check-hard-rule-1.sh
+          .github/scripts/check-hard-rule-1.sh
+
+  # -------------------------------------------------------------------
+  # Job 4 — UID presence (every .gd has a sibling .gd.uid committed)
+  # Godot 4 by-UID references silently break if the .uid isn't checked in.
+  # -------------------------------------------------------------------
+  uid-presence:
+    name: UID presence
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Check
+        run: |
+          chmod +x .github/scripts/check-uid-presence.sh
+          .github/scripts/check-uid-presence.sh
+
+  # -------------------------------------------------------------------
+  # Job 5 — Godot parse-check (every .gd + .tscn parses cleanly)
+  # Installs Godot headless (cached), runs `--editor --quit` to force
+  # a full project import. Greps the output for parse errors across
+  # ALL scripts/scenes — including ones not touched by boot.
+  # -------------------------------------------------------------------
+  godot-parse:
+    name: Godot parse (editor headless)
+    runs-on: ubuntu-latest
+    env:
+      GODOT_VERSION: 4.7.2-stable
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Cache Godot binary
+        id: godot-cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: /tmp/godot-cache
+          key: godot-${{ env.GODOT_VERSION }}-linux-x86_64
+
+      - name: Install Godot (if not cached)
+        run: |
+          mkdir -p /tmp/godot-cache
+          if [[ ! -x /tmp/godot-cache/godot ]]; then
+              echo "→ Downloading Godot $GODOT_VERSION..."
+              curl -sSL -o /tmp/godot-cache/godot.zip \
+                  "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+              (cd /tmp/godot-cache && unzip -o -q godot.zip)
+              mv "/tmp/godot-cache/Godot_v${GODOT_VERSION}_linux.x86_64" /tmp/godot-cache/godot
+              chmod +x /tmp/godot-cache/godot
+          fi
+          sudo ln -sf /tmp/godot-cache/godot /usr/local/bin/godot
+          godot --version
+
+      - name: Parse-check (editor headless import)
+        run: |
+          set -euo pipefail
+          if [[ ! -d "engines/godot" ]]; then
+              echo "  (no engines/godot/ directory — skipping)"
+              exit 0
+          fi
+          # Editor-headless import exits 0 even on parse errors — grep output
+          # for error patterns and fail CI on any hit.
+          output=$(godot --headless --path engines/godot --editor --quit 2>&1 || true)
+          echo "$output"
+          echo "---"
+          if echo "$output" | grep -qE 'SCRIPT ERROR|Failed to load|Parse Error|ERROR: Failed'; then
+              echo ""
+              echo "::error::Godot parse errors detected (see log above)"
+              exit 1
+          fi
+          echo "✓ Godot parse-check — all scripts + scenes parse cleanly"
+
+  # -------------------------------------------------------------------
+  # Job 6 — Boot smoke (EOS-1 as CI)
+  # Runs the project headless for 60 frames, asserts every required boot
+  # event appears in stdout AND no ERROR / status=FAIL lines are present.
+  # -------------------------------------------------------------------
+  boot-smoke:
+    name: Boot smoke (EOS-1)
+    runs-on: ubuntu-latest
+    env:
+      GODOT_VERSION: 4.7.2-stable
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Cache Godot binary
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: /tmp/godot-cache
+          key: godot-${{ env.GODOT_VERSION }}-linux-x86_64
+
+      - name: Install Godot (if not cached)
+        run: |
+          mkdir -p /tmp/godot-cache
+          if [[ ! -x /tmp/godot-cache/godot ]]; then
+              echo "→ Downloading Godot $GODOT_VERSION..."
+              curl -sSL -o /tmp/godot-cache/godot.zip \
+                  "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+              (cd /tmp/godot-cache && unzip -o -q godot.zip)
+              mv "/tmp/godot-cache/Godot_v${GODOT_VERSION}_linux.x86_64" /tmp/godot-cache/godot
+              chmod +x /tmp/godot-cache/godot
+          fi
+          sudo ln -sf /tmp/godot-cache/godot /usr/local/bin/godot
+          godot --version
+
+      - name: Pre-import (build .godot/ cache before running main scene)
+        run: |
+          # Fresh checkout has no .godot/ cache, so global_script_class_cache.cfg
+          # doesn't exist and autoloads can't resolve cross-file class_name refs
+          # at parse time. --editor --quit forces a full import that populates the
+          # cache, after which the main-scene run below can resolve class_names.
+          # This matches what tools/export-web.sh does before exporting, and what
+          # the editor does on first open locally.
+          if [[ ! -d "engines/godot" ]]; then
+              exit 0
+          fi
+          godot --headless --path engines/godot --editor --quit >/dev/null 2>&1 || true
+
+      - name: Boot smoke
+        run: |
+          set -euo pipefail
+          if [[ ! -d "engines/godot" ]]; then
+              echo "  (no engines/godot/ directory — skipping)"
+              exit 0
+          fi
+          output=$(godot --headless --path engines/godot --quit-after 60 2>&1 || true)
+          echo "$output"
+          echo "---"
+          chmod +x .github/scripts/check-boot-events.sh
+          echo "$output" | .github/scripts/check-boot-events.sh
+
+  # -------------------------------------------------------------------
+  # Job 7 — Web export (dry-run)
+  # Builds the web bundle in CI and verifies the expected artifacts land
+  # in public/. Catches export-preset breakage ~90s before Netlify's
+  # deploy preview would. Template cache keyed on Godot version;
+  # subsequent runs skip the ~500MB download.
+  # -------------------------------------------------------------------
+  web-export:
+    name: Web export (dry-run)
+    runs-on: ubuntu-latest
+    env:
+      GODOT_VERSION: 4.7.2-stable
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Cache Godot binary
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: /tmp/godot-cache
+          key: godot-${{ env.GODOT_VERSION }}-linux-x86_64
+
+      - name: Cache Godot export templates
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.local/share/godot/export_templates
+          key: godot-export-templates-${{ env.GODOT_VERSION }}
+
+      - name: Install Godot (if not cached)
+        run: |
+          mkdir -p /tmp/godot-cache
+          if [[ ! -x /tmp/godot-cache/godot ]]; then
+              echo "→ Downloading Godot $GODOT_VERSION..."
+              curl -sSL -o /tmp/godot-cache/godot.zip \
+                  "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+              (cd /tmp/godot-cache && unzip -o -q godot.zip)
+              mv "/tmp/godot-cache/Godot_v${GODOT_VERSION}_linux.x86_64" /tmp/godot-cache/godot
+              chmod +x /tmp/godot-cache/godot
+          fi
+          sudo ln -sf /tmp/godot-cache/godot /usr/local/bin/godot
+          godot --version
+
+      - name: Export web (via tools/export-web.sh)
+        run: |
+          if [[ ! -d "engines/godot" ]]; then
+              echo "  (no engines/godot/ directory — skipping)"
+              exit 0
+          fi
+          chmod +x tools/export-web.sh
+          bash tools/export-web.sh
+
+      - name: Verify artifacts
+        run: |
+          if [[ ! -d "engines/godot" ]]; then
+              exit 0
+          fi
+          set -euo pipefail
+          for f in index.html index.js index.wasm index.pck; do
+              if [[ ! -f "public/$f" ]]; then
+                  echo "::error::public/$f missing — export failed"
+                  exit 1
+              fi
+          done
+          echo "✓ Web export artifacts present:"
+          ls -lh public/
+
+      - name: Release pack holds no developer-only files (ADR-015 §6)
+        run: |
+          if [[ ! -d "engines/godot" ]]; then
+              exit 0
+          fi
+          python3 .github/scripts/check-release-pack.py public/index.pck
+
+  # -------------------------------------------------------------------
+  # Job 8 — Unit tests (gdUnit4)
+  # Runs every suite under engines/godot/tests/ with the vendored gdUnit4
+  # command-line runner. Test keys are made inside the run and never
+  # committed (ADR-015). gdUnit4 and tests/ are excluded from release
+  # exports by export_presets.cfg.
+  # -------------------------------------------------------------------
+  unit-tests:
+    name: Unit tests (gdUnit4)
+    runs-on: ubuntu-latest
+    env:
+      GODOT_VERSION: 4.7.2-stable
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Cache Godot binary
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: /tmp/godot-cache
+          key: godot-${{ env.GODOT_VERSION }}-linux-x86_64
+
+      - name: Install Godot (if not cached)
+        run: |
+          mkdir -p /tmp/godot-cache
+          if [[ ! -x /tmp/godot-cache/godot ]]; then
+              echo "→ Downloading Godot $GODOT_VERSION..."
+              curl -sSL -o /tmp/godot-cache/godot.zip \
+                  "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+              (cd /tmp/godot-cache && unzip -o -q godot.zip)
+              mv "/tmp/godot-cache/Godot_v${GODOT_VERSION}_linux.x86_64" /tmp/godot-cache/godot
+              chmod +x /tmp/godot-cache/godot
+          fi
+          sudo ln -sf /tmp/godot-cache/godot /usr/local/bin/godot
+          godot --version
+
+      - name: Pre-import (class cache for class_name resolution)
+        run: |
+          godot --headless --path engines/godot --editor --quit >/dev/null 2>&1 || true
+
+      - name: Run gdUnit4
+        run: |
+          set -uo pipefail
+          godot --headless --path engines/godot \
+              -s res://addons/gdUnit4/bin/GdUnitCmdTool.gd \
+              -a res://tests --ignoreHeadlessMode
+          code=$?
+          if [[ $code -ne 0 ]]; then
+              echo "::error::gdUnit4 exited $code"
+              exit 1
+          fi
+          echo "✓ Unit tests passed"
+
+  # -------------------------------------------------------------------
+  # Job N — All green (aggregator)
+  # The single required check for branch protection on brain/2.7.x.x.
+  # Depends on every other job so a failure anywhere surfaces here.
+  # Grows the `needs:` list + the results map as each subsequent commit
+  # adds another job.
+  # -------------------------------------------------------------------
+  all-green:
+    name: All checks green
+    runs-on: ubuntu-latest
+    needs:
+      - secret-scan
+      - hard-rule-4
+      - hard-rule-1
+      - uid-presence
+      - godot-parse
+      - boot-smoke
+      - web-export
+      - unit-tests
+    if: always()
+    steps:
+      - name: Verify all required jobs passed
+        run: |
+          set -euo pipefail
+          declare -A results=(
+              [secret-scan]="${{ needs.secret-scan.result }}"
+              [hard-rule-4]="${{ needs.hard-rule-4.result }}"
+              [hard-rule-1]="${{ needs.hard-rule-1.result }}"
+              [uid-presence]="${{ needs.uid-presence.result }}"
+              [godot-parse]="${{ needs.godot-parse.result }}"
+              [boot-smoke]="${{ needs.boot-smoke.result }}"
+              [web-export]="${{ needs.web-export.result }}"
+              [unit-tests]="${{ needs.unit-tests.result }}"
+          )
+          failed=0
+          for job in "${!results[@]}"; do
+              status="${results[$job]}"
+              icon="✓"
+              if [[ "$status" != "success" ]]; then
+                  icon="✗"
+                  failed=1
+              fi
+              printf '  %s %-35s %s\n' "$icon" "$job" "$status"
+          done
+          echo ""
+          if [[ $failed -eq 1 ]]; then
+              echo "::error::One or more required checks failed."
+              exit 1
+          fi
+          echo "✓ All required checks passed."

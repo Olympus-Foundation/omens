@@ -1,0 +1,66 @@
+# Godot 4 — generated
+.godot/
+.import/
+*.import
+export.cfg
+export_credentials.cfg
+# NOTE: engines/godot/export_presets.cfg IS committed (Web preset today — no secrets).
+# When iOS/Android presets are added, their signing material lives in env vars /
+# keychain, not in this file. If that ever changes, revisit the exclusion.
+!engines/godot/export_presets.cfg
+
+# Build output
+public/
+
+# BuildInfo (generated per-build by tools/write-build-info.sh)
+engines/godot/build_info.json
+
+# .NET
+bin/
+# gdUnit4's command-line runner lives in a bin/ folder and must be committed.
+!engines/godot/addons/gdUnit4/bin/
+obj/
+*.user
+*.suo
+*.vsidx
+.vs/
+
+# iOS build artifacts
+engines/*/exports/ios/build/
+engines/*/exports/windows/
+*.ipa
+*.xcarchive
+*.xcodeproj/xcuserdata/
+*.xcworkspace/xcuserdata/
+
+# (v1 used symlinks at engines/*/assets and engines/*/content pointing at
+#  universal repo-root trees. v2 keeps real directories inside the engine so
+#  Godot's resource system can import them natively. Rule removed.)
+
+# Editor + OS
+.DS_Store
+.vscode/
+.idea/
+*.swp
+*~
+
+# Test reports (gdUnit4 writes them on every run)
+engines/godot/reports/
+
+# Trust material copied into the project by tools/sync-trust.sh; the committed copy is trust/ at the root
+engines/godot/trust/
+
+# Logs + session artifacts
+*.log
+*.jsonl
+logs/
+
+# Secrets (never commit)
+*.key
+*.pem
+# The root PUBLIC key is trust material, not a secret, and every build must carry it (ADR-015).
+!trust/cosmos-logos.root.pem
+secrets/
+.env
+.env.*
+!.env.example
