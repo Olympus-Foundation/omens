@@ -27,6 +27,7 @@ obj/
 
 # iOS build artifacts
 engines/*/exports/ios/build/
+engines/*/exports/windows/
 *.ipa
 *.xcarchive
 *.xcodeproj/xcuserdata/
