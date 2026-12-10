@@ -1,8 +1,8 @@
 # CLAUDE.md — Omens v2
 
-You are working in the **Omens v2** repository at `github.com/Olympus-Foundation/omens` (local: `/Users/gregory/dev/repos/olympus-foundation/omens/`). Claude Code loads this file into every session that opens from this path. Read it top to bottom before writing anything.
+You are working in the **Omens v2** repository at `github.com/Olympus-Foundation/omens`. Claude Code loads this file into every session that opens in this repository. Read it top to bottom before writing anything.
 
-Omens v2 is a **clean-slate rebuild**. v1 Omens at `/Users/gregory/dev/repos/olympus-616/omens/` is preserved for reference; do not write there.
+Omens v2 is a **clean-slate rebuild**. v1 Omens (`olympus-616/omens`) is preserved for reference; do not write there.
 
 ---
 
@@ -121,7 +121,7 @@ See [`docs/CONSTITUTION.md`](docs/CONSTITUTION.md) Article 20 and the v1 CLAUDE.
 
 ## Scope boundary
 
-All work happens under `/Users/gregory/dev/repos/olympus-foundation/omens/`. Out of scope:
+All work happens inside this repository. Out of scope:
 
 - **v1 Omens** (`olympus-616/omens`) — preserved for reference only. Read if the question is historical; do not write.
 - **Olympus-Grid, pantheon god services, foundation docs, cosmos-logos protocol repos** — sibling repos with their own agents. Omens is a client of their APIs; you do not touch their code.
