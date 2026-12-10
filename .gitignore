@@ -17,6 +17,8 @@ engines/godot/build_info.json
 
 # .NET
 bin/
+# gdUnit4's command-line runner lives in a bin/ folder and must be committed.
+!engines/godot/addons/gdUnit4/bin/
 obj/
 *.user
 *.suo
@@ -40,6 +42,9 @@ engines/*/exports/ios/build/
 .idea/
 *.swp
 *~
+
+# Test reports (gdUnit4 writes them on every run)
+engines/godot/reports/
 
 # Logs + session artifacts
 *.log
