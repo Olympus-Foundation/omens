@@ -95,9 +95,16 @@ echo "→ Pre-importing Godot project..."
 
 # ─── Run the Web export ───────────────────────────────────────────────────────
 
-echo "→ Exporting Web preset..."
+# Release by default. Only a Netlify deploy preview builds the developer preset,
+# which carries res://dev_only/ (preview support, ADR-015 §6). Production,
+# branch deploys, CI and local runs all build the release preset.
+PRESET="Web"
+if [[ "${CONTEXT:-}" == "deploy-preview" ]]; then
+    PRESET="Web (developer)"
+fi
+echo "→ Exporting preset \"$PRESET\" (CONTEXT=${CONTEXT:-unset})..."
 "$GODOT_BIN" --headless --path "$GODOT_PROJECT" \
-    --export-release "Web" "$REPO_ROOT/$PUBLISH_DIR/index.html"
+    --export-release "$PRESET" "$REPO_ROOT/$PUBLISH_DIR/index.html"
 
 echo ""
 echo "✓ Web export complete:"
