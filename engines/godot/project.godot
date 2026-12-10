@@ -21,6 +21,7 @@ config/icon="res://icon.svg"
 Log="*res://scripts/core/log.gd"
 BuildInfo="*res://scripts/core/build_info.gd"
 Rng="*res://scripts/core/rng.gd"
+IdentityNodes="*res://scripts/core/identity_nodes.gd"
 Capabilities="*res://scripts/core/capability_registry.gd"
 DevOverlay="*res://scripts/core/developer_overlay.gd"
 
