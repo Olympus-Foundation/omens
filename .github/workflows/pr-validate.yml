@@ -277,6 +277,13 @@ jobs:
           echo "✓ Web export artifacts present:"
           ls -lh public/
 
+      - name: Release pack holds no developer-only files (ADR-015 §6)
+        run: |
+          if [[ ! -d "engines/godot" ]]; then
+              exit 0
+          fi
+          python3 .github/scripts/check-release-pack.py public/index.pck
+
   # -------------------------------------------------------------------
   # Job 8 — Unit tests (gdUnit4)
   # Runs every suite under engines/godot/tests/ with the vendored gdUnit4
