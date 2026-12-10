@@ -40,11 +40,11 @@ jobs:
     name: Secret scan
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
       - name: Run TruffleHog
-        uses: trufflesecurity/trufflehog@main
+        uses: trufflesecurity/trufflehog@4ef51f69ca6347aaa76a5e64a87eac9c0c909f71 # v3.100.1
         with:
           path: ./
           base: ${{ github.event.repository.default_branch }}
@@ -60,7 +60,7 @@ jobs:
     name: Hard Rule 4 (no raw RNG)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Check
         run: |
           chmod +x .github/scripts/check-hard-rule-4.sh
@@ -75,7 +75,7 @@ jobs:
     name: Hard Rule 1 (no reflection serialization)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Check
         run: |
           chmod +x .github/scripts/check-hard-rule-1.sh
@@ -89,7 +89,7 @@ jobs:
     name: UID presence
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Check
         run: |
           chmod +x .github/scripts/check-uid-presence.sh
@@ -107,11 +107,11 @@ jobs:
     env:
       GODOT_VERSION: 4.7.2-stable
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Cache Godot binary
         id: godot-cache
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: /tmp/godot-cache
           key: godot-${{ env.GODOT_VERSION }}-linux-x86_64
@@ -160,10 +160,10 @@ jobs:
     env:
       GODOT_VERSION: 4.7.2-stable
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Cache Godot binary
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: /tmp/godot-cache
           key: godot-${{ env.GODOT_VERSION }}-linux-x86_64
@@ -221,16 +221,16 @@ jobs:
     env:
       GODOT_VERSION: 4.7.2-stable
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Cache Godot binary
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: /tmp/godot-cache
           key: godot-${{ env.GODOT_VERSION }}-linux-x86_64
 
       - name: Cache Godot export templates
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: ~/.local/share/godot/export_templates
           key: godot-export-templates-${{ env.GODOT_VERSION }}
