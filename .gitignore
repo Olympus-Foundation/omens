@@ -46,6 +46,9 @@ engines/*/exports/ios/build/
 # Test reports (gdUnit4 writes them on every run)
 engines/godot/reports/
 
+# Trust material copied into the project by tools/sync-trust.sh; the committed copy is trust/ at the root
+engines/godot/trust/
+
 # Logs + session artifacts
 *.log
 *.jsonl
@@ -54,6 +57,8 @@ logs/
 # Secrets (never commit)
 *.key
 *.pem
+# The root PUBLIC key is trust material, not a secret, and every build must carry it (ADR-015).
+!trust/cosmos-logos.root.pem
 secrets/
 .env
 .env.*

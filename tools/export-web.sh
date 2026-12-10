@@ -84,6 +84,10 @@ bash "$REPO_ROOT/tools/write-build-info.sh"
 rm -rf "$PUBLISH_DIR"
 mkdir -p "$PUBLISH_DIR"
 
+# ─── Trust material into the project (ADR-015) ────────────────────────────────
+
+bash "$REPO_ROOT/tools/sync-trust.sh"
+
 # ─── Pre-import project (populates .godot/ cache for export) ──────────────────
 
 echo "→ Pre-importing Godot project..."
