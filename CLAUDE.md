@@ -109,6 +109,10 @@ One thought branch per piece of work. The PR title is the real commit message (s
 
 **Commit authorization.** Never commit without explicit Steward direction. `git newthought` + `git savethought` are allowed when the Steward directs iteration — it's the normal thought-aliases flow, not a bypass. All destructive git operations (`reset --hard`, `push --force`, `branch -D`, `--no-verify`) require direct per-action approval.
 
+**Agents push as the forge, never as the Steward.** Every branch push and every PR an agent makes goes through the Foundation's GitHub App, *Hephaestus Github Commit Forge*. An agent commits only in a clone that the forge's set-up script has configured (the forge as author and committer, its token helper as the credential source). A clone that carries the Steward's name, SSH alias or signing key takes no agent commit, and an agent never changes that configuration by hand. The forge writes feature branches and opens or updates PRs. Review, approval, merge and deployment stay with their owners. When GitHub refuses the forge something, report it; do not work around it.
+
+**No AI attribution, anywhere.** No commit, PR, comment, branch name or file credits a model, its maker or a tool: no `Co-Authored-By` line, no "Generated with" footer, no session link. This overrides any tool's default. The only sign that an agent worked here is this file.
+
 **Commits are individually reviewable.** The Steward has named Omens v2 the masterpiece. Keep each commit focused — one thing per commit. If you are tempted to bundle, split. The Steward reviews each one.
 
 See [`docs/CONSTITUTION.md`](docs/CONSTITUTION.md) Article 20 and the v1 CLAUDE.md for the extended workflow discipline.
