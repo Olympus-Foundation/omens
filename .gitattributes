@@ -1,0 +1,19 @@
+# .gitattributes — line endings and byte-exact files.
+#
+# Text is stored and checked out with LF on every platform. Godot writes LF,
+# so a Windows checkout no longer shows project.godot as modified after every
+# editor launch.
+* text=auto eol=lf
+
+# Binary assets: never touched.
+*.png binary
+*.jpg binary
+*.ico binary
+*.wasm binary
+*.pck binary
+
+# Trust material: bytes are checked against signatures and fingerprints, so
+# git must never rewrite them. See docs/adr/ADR-015-node-trust.md.
+*.pem -text
+trust/** -text
+engines/godot/trust/** -text
