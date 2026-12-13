@@ -136,3 +136,23 @@ func test_the_route_joins_endpoint_auth_path_and_url_key() -> void:
 
 func test_a_malformed_jwt_has_no_claims() -> void:
 	assert_dict(EmailSignIn.jwt_claims("not-a-jwt")).is_empty()
+
+
+func test_logout_revokes_with_the_access_token_in_x_user_identity() -> void:
+	var url := "https://node.example/services/apexrest/v1/auth/logout"
+	_answers[url] = _ok(201, {"statusCode": 201, "result": {"success": true}})
+	var outcome: String = await _client().logout(url, "access-1", "refresh-1")
+	assert_str(outcome).is_equal("signed-out")
+	assert_str(_sent[0].headers["x-user-identity"]).is_equal("access-1")
+	assert_dict(_sent[0].body).is_equal({"refreshToken": "refresh-1"})
+
+
+func test_the_logout_route_keeps_the_nodes_namespace() -> void:
+	assert_str(EmailSignIn.logout_url("https://n.example", "/services/apexrest/v1/app/auth")) 		.is_equal("https://n.example/services/apexrest/v1/auth/logout")
+	assert_str(EmailSignIn.logout_url("https://n.example", "/services/apexrest/ns_1/v1/app/auth")) 		.is_equal("https://n.example/services/apexrest/ns_1/v1/auth/logout")
+	assert_str(EmailSignIn.logout_url("https://n.example", "/somewhere/else")).is_empty()
+
+
+func test_a_refresh_that_cannot_reach_the_node_is_unreachable_not_refused() -> void:
+	var r: Dictionary = await _client().refresh(ROUTE, "refresh-2")
+	assert_str(r.outcome).is_equal("unreachable")

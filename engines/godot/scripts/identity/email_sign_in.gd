@@ -10,6 +10,8 @@ extends RefCounted
 #   POST route/email/link/request        {email}            → a code is e-mailed
 #   POST route/email/link/verify         {code, requestId}  → access + refresh token
 #   POST route/token/session/refresh     {refreshToken}     → a fresh pair
+#   POST <api>/auth/logout               {refreshToken}     → both tokens revoked
+#        (x-user-identity: the access token, no Bearer prefix)
 #
 # The url key names the surface of the Guardians of Olympus app: "guardians"
 # (native: iOS, desktop) or "guardians-web" (web). One ApplicationProfile
@@ -92,6 +94,26 @@ func refresh(route_url: String, refresh_token: String) -> Dictionary:
 	var out := _tokens(_read(answer), answer)
 	Log.info(&"omens.auth.session.refresh", {"outcome": out.outcome, "status": out.status, "reason": out.reason})
 	return out
+
+
+# Revokes both tokens on the node. Idempotent there; returns the outcome
+# (signed-out, refused or unreachable).
+func logout(logout_url_: String, access_token: String, refresh_token: String) -> String:
+	var headers := _headers()
+	headers["x-user-identity"] = access_token
+	var answer: Dictionary = await _send.call(logout_url_, headers, {"refreshToken": refresh_token})
+	var read := _read(answer)
+	var outcome: String = "signed-out" if read.outcome == "ok" else read.outcome
+	Log.info(&"omens.auth.session.logout", {"outcome": outcome, "status": read.status, "reason": read.reason})
+	return outcome
+
+
+# The node's logout route, beside its sign-in route: <...>/v1/app/auth becomes
+# <...>/v1/auth/logout, keeping whatever namespace the node's path carries.
+static func logout_url(endpoint: String, auth_path: String) -> String:
+	if not auth_path.ends_with("/app/auth"):
+		return ""
+	return endpoint + auth_path.trim_suffix("/app/auth") + "/auth/logout"
 
 
 # The claims of a JWT, unverified: read for exp only. The token's trust is the

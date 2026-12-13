@@ -6,7 +6,9 @@ extends Node
 # Olympus-Grid node. A fresh access token or "", with a single-flight refresh.
 #
 # Sign-in goes only to the node that proved itself last in this session
-# (IdentityNodes.verified_node()), on that node's own sign-in route.
+# (IdentityNodes.verified_node()), on that node's own sign-in route. One node
+# per session: tokens belong to the node that issued them, so asking a
+# different node for a code ends the session held with the first.
 #
 # Hard Rule 3: nothing caches a token at construction. Callers take
 # token_provider() and ask it each time they need a token.
@@ -28,6 +30,7 @@ signal _refresh_done
 var _http: AuthHttp
 var _client: EmailSignIn
 var _route: String = ""
+var _logout_url: String = ""
 var _access: String = ""
 var _refresh: String = ""
 var _expires_at: int = 0
@@ -50,10 +53,13 @@ func request_code(email: String) -> Dictionary:
 		Log.warn(&"omens.auth.email.code", {"outcome": "no-verified-node"})
 		return {"outcome": "no-verified-node", "status": 0, "reason": "run the node handshake first"}
 	var route := EmailSignIn.route(str(node.endpoint), str(node.auth_path), EmailSignIn.url_key_for_this_surface())
+	if signed_in() and route != _route:
+		_end_session("node-changed")
 	var r: Dictionary = await _client.request_code(route, email)
 	_pending = {}
 	if r.outcome == "code-sent":
-		_pending = {"route": route, "request_id": r.request_id}
+		_pending = {"route": route, "request_id": r.request_id,
+			"logout_url": EmailSignIn.logout_url(str(node.endpoint), str(node.auth_path))}
 	return r
 
 
@@ -70,6 +76,7 @@ func verify_code(code: String) -> Dictionary:
 	var r: Dictionary = await _client.verify_code(str(_pending.route), str(_pending.request_id), code)
 	if r.outcome == "signed-in":
 		_route = str(_pending.route)
+		_logout_url = str(_pending.logout_url)
 		_pending = {}
 		_hold(r)
 		Log.info(&"omens.auth.session.established", {"account_status": r.account_status, "expires_in_s": _expires_at - _now()})
@@ -86,7 +93,9 @@ func expires_in() -> int:
 
 
 # A fresh access token, or "" when there is no session or refresh fails.
-# Concurrent callers share one refresh.
+# Concurrent callers share one refresh. Only the node's refusal ends the
+# session; when the node cannot be reached the session is kept and "" is
+# returned this time.
 func access_token() -> String:
 	if _access == "":
 		return ""
@@ -94,16 +103,18 @@ func access_token() -> String:
 		return _access
 	if _refreshing:
 		await _refresh_done
-		return _access
+		return _access if _now() < _expires_at - REFRESH_MARGIN_SECONDS else ""
 	_refreshing = true
 	var r: Dictionary = await _client.refresh(_route, _refresh)
+	var token := ""
 	if r.outcome == "signed-in":
 		_hold(r)
-	else:
-		_end_session("refresh-failed")
+		token = _access
+	elif r.outcome == "refused":
+		_end_session("refresh-refused")
 	_refreshing = false
 	_refresh_done.emit()
-	return _access
+	return token
 
 
 # What callers hold instead of a token (Hard Rule 3).
@@ -111,7 +122,11 @@ func token_provider() -> Callable:
 	return access_token
 
 
+# Revokes both tokens on the node, then forgets them. The session ends here
+# even when the node cannot be reached.
 func sign_out() -> void:
+	if signed_in() and _logout_url != "":
+		await _client.logout(_logout_url, _access, _refresh)
 	if signed_in() or has_pending_code():
 		_end_session("signed-out")
 
@@ -131,6 +146,8 @@ func _end_session(why: String) -> void:
 	_refresh = ""
 	_expires_at = 0
 	_pending = {}
+	_route = ""
+	_logout_url = ""
 	Log.info(&"omens.auth.session.ended", {"why": why})
 
 
