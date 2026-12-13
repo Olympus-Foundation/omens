@@ -1,0 +1,144 @@
+class_name AuthSessionService
+extends Node
+
+
+# Autoload: AuthSession (Constitution §6.1): the Reader's session with an
+# Olympus-Grid node. A fresh access token or "", with a single-flight refresh.
+#
+# Sign-in goes only to the node that proved itself last in this session
+# (IdentityNodes.verified_node()), on that node's own sign-in route.
+#
+# Hard Rule 3: nothing caches a token at construction. Callers take
+# token_provider() and ask it each time they need a token.
+#
+# The session is held in memory only. Keeping it across launches waits on the
+# Save service and a decision on where a refresh token may rest on each
+# platform. Age posture (ChildSafety, §3.2) is not enforced here yet: this is
+# the adult account holder's sign-in, reached from the developer harness.
+#
+# Logs business events (omens.auth.*): outcomes and statuses only. Never the
+# address, the code, a token or the identity's id.
+
+
+# Refresh this long before the token's exp.
+const REFRESH_MARGIN_SECONDS := 60
+
+signal _refresh_done
+
+var _http: AuthHttp
+var _client: EmailSignIn
+var _route: String = ""
+var _access: String = ""
+var _refresh: String = ""
+var _expires_at: int = 0
+var _pending: Dictionary = {}
+var _refreshing := false
+
+
+func _ready() -> void:
+	_http = AuthHttp.new()
+	add_child(_http)
+	_client = EmailSignIn.new(_http.post_json, _new_request_id)
+	Log.info(&"omens.auth.session.ready", {"surface": EmailSignIn.url_key_for_this_surface(), "persisted": false})
+
+
+# Asks the verified node to e-mail a sign-in code to this address.
+# Returns EmailSignIn.request_code()'s answer, or outcome "no-verified-node".
+func request_code(email: String) -> Dictionary:
+	var node := IdentityNodes.verified_node()
+	if node.is_empty() or str(node.get("auth_path", "")) == "":
+		Log.warn(&"omens.auth.email.code", {"outcome": "no-verified-node"})
+		return {"outcome": "no-verified-node", "status": 0, "reason": "run the node handshake first"}
+	var route := EmailSignIn.route(str(node.endpoint), str(node.auth_path), EmailSignIn.url_key_for_this_surface())
+	var r: Dictionary = await _client.request_code(route, email)
+	_pending = {}
+	if r.outcome == "code-sent":
+		_pending = {"route": route, "request_id": r.request_id}
+	return r
+
+
+# Whether a code was requested in this session and not yet used.
+func has_pending_code() -> bool:
+	return not _pending.is_empty()
+
+
+# Trades the e-mailed code for a session.
+func verify_code(code: String) -> Dictionary:
+	if _pending.is_empty():
+		Log.warn(&"omens.auth.email.verify", {"outcome": "no-code-requested"})
+		return {"outcome": "no-code-requested", "status": 0, "account_status": "", "reason": "request a code first"}
+	var r: Dictionary = await _client.verify_code(str(_pending.route), str(_pending.request_id), code)
+	if r.outcome == "signed-in":
+		_route = str(_pending.route)
+		_pending = {}
+		_hold(r)
+		Log.info(&"omens.auth.session.established", {"account_status": r.account_status, "expires_in_s": _expires_at - _now()})
+	return r
+
+
+func signed_in() -> bool:
+	return _access != ""
+
+
+# Seconds until the access token expires; 0 when signed out.
+func expires_in() -> int:
+	return max(0, _expires_at - _now()) if signed_in() else 0
+
+
+# A fresh access token, or "" when there is no session or refresh fails.
+# Concurrent callers share one refresh.
+func access_token() -> String:
+	if _access == "":
+		return ""
+	if _expires_at == 0 or _now() < _expires_at - REFRESH_MARGIN_SECONDS:
+		return _access
+	if _refreshing:
+		await _refresh_done
+		return _access
+	_refreshing = true
+	var r: Dictionary = await _client.refresh(_route, _refresh)
+	if r.outcome == "signed-in":
+		_hold(r)
+	else:
+		_end_session("refresh-failed")
+	_refreshing = false
+	_refresh_done.emit()
+	return _access
+
+
+# What callers hold instead of a token (Hard Rule 3).
+func token_provider() -> Callable:
+	return access_token
+
+
+func sign_out() -> void:
+	if signed_in() or has_pending_code():
+		_end_session("signed-out")
+
+
+# ─── Internals ───────────────────────────────────────────────────────────────
+
+
+func _hold(r: Dictionary) -> void:
+	_access = str(r.access_token)
+	if str(r.refresh_token) != "":
+		_refresh = str(r.refresh_token)
+	_expires_at = int(r.expires_at)
+
+
+func _end_session(why: String) -> void:
+	_access = ""
+	_refresh = ""
+	_expires_at = 0
+	_pending = {}
+	Log.info(&"omens.auth.session.ended", {"why": why})
+
+
+func _now() -> int:
+	return int(Time.get_unix_time_from_system())
+
+
+# A correlation id, 16 lowercase hex. Not gameplay randomness, so not
+# RngService; from the platform's cryptographic source (Hard Rule 4).
+func _new_request_id() -> String:
+	return Crypto.new().generate_random_bytes(8).hex_encode()
