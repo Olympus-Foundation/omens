@@ -3,6 +3,8 @@ extends Node
 
 
 signal log_entry_appended(entry)
+# The in-memory ring was cleared (views showing it clear too).
+signal cleared
 
 
 enum Level { DEBUG, INFO, WARN, ERROR }
@@ -72,6 +74,27 @@ func error(category: StringName, props: Dictionary = {}) -> void:
 func recent(n: int = 100) -> Array:
 	var start: int = max(0, _ring.size() - n)
 	return _ring.slice(start)
+
+
+# Clears the in-memory ring that the harness and the overlay show. The log
+# file on disk (EOS-1) is untouched. Deliberately no log event: clearing is a
+# dev tool's act, and dev tools do not narrate themselves into the log (see
+# CLAUDE.md, "The log is for the system").
+func clear() -> void:
+	_ring.clear()
+	cleared.emit()
+
+
+# The ring as plain text, one entry per line, already redacted: a header with
+# the time of export, then "+<ms since start> LEVEL category key=value ...".
+func export_text() -> String:
+	var lines := PackedStringArray()
+	lines.append("# Omens log export · %s · %d entries" % [Time.get_datetime_string_from_system(true), _ring.size()])
+	for entry in _ring:
+		lines.append("+%dms %s" % [entry.timestamp_ms, entry.to_oneline()])
+	return "
+".join(lines) + "
+"
 
 
 func _emit(level: int, category: StringName, props: Dictionary) -> void:
