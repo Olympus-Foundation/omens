@@ -36,6 +36,8 @@ var _schema: Dictionary = _REFUSE_ALL
 var _shipped: PackedByteArray = PackedByteArray()
 var _state: Dictionary = {"choice": "", "custom_url": "", "serial_floor": 0, "cached": ""}
 var _http: NodeHttp
+# The node that last proved itself in this session, for sign-in. Memory only.
+var _verified: Dictionary = {}
 
 
 func _ready() -> void:
@@ -111,11 +113,20 @@ func run_handshake(choice: String, url: String, preview_text: String = "") -> Di
 	else:
 		handshake = NodeHandshake.new(_http.fetch, _sleep, _jitter)
 	var result: Dictionary = await handshake.run(base, _root_pem, _schema, held, int(_state.serial_floor))
+	_verified = {}
+	if result.color == "green":
+		_verified = {"endpoint": result.endpoint, "auth_path": result.auth_path, "verdict": result.verdict}
 	if result.source == "node" and result.trust == "signed" and int(result.serial) >= int(_state.serial_floor):
 		_state.serial_floor = int(result.serial)
 		_state.cached = Marshalls.raw_to_base64(result.envelope)
 	_save_state()
 	return result
+
+
+# The node that proved itself last in this session: {endpoint, auth_path,
+# verdict}, or {} when none has. Sign-in goes only to such a node.
+func verified_node() -> Dictionary:
+	return _verified.duplicate()
 
 
 # ─── Internals ───────────────────────────────────────────────────────────────

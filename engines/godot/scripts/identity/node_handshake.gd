@@ -11,7 +11,9 @@ extends RefCounted
 #   jitter: func() -> float, seconds in [0, 5]                (RngService stream in production)
 #
 # run() returns {color, verdict, reason, endpoint, fingerprint, code_digest,
-# serial, source, steps: [{step, color, reason}], envelope}. envelope is the
+# serial, source, steps: [{step, color, reason}], envelope, auth_path}.
+# auth_path is the sign-in route the node's own manifest names (verb "auth"),
+# set only when the node has proved itself. envelope is the
 # exact bytes of the copy trusted (never logged). It logs one business event
 # per step and one for the verdict (omens.identity.node.*), never a key, a
 # signature or a challenge.
@@ -20,6 +22,7 @@ extends RefCounted
 const WELL_KNOWN_MANIFEST := "/.well-known/cosmos-logos.json"
 const WELL_KNOWN_ENVELOPE := "/.well-known/cosmos-logos.signed.json"
 const PROOF_VERB := "x-node-proof"
+const AUTH_VERB := "auth"
 
 var _fetch: Callable
 var _sleep: Callable
@@ -38,7 +41,7 @@ func _init(fetch: Callable, sleep: Callable, jitter: Callable) -> void:
 # serial_floor: the highest serial this device has verified.
 func run(base_input: String, root_pem: String, schema: Dictionary, held: Array, serial_floor: int) -> Dictionary:
 	var out := {"color": "amber", "verdict": "", "reason": "", "endpoint": "", "fingerprint": "",
-		"code_digest": "", "serial": 0, "source": "", "trust": "", "unsigned_source": "", "steps": [], "envelope": PackedByteArray()}
+		"code_digest": "", "serial": 0, "source": "", "trust": "", "unsigned_source": "", "steps": [], "envelope": PackedByteArray(), "auth_path": ""}
 	var base := NodeTrust.base_url_from_input(base_input)
 	out.endpoint = base
 
@@ -135,9 +138,12 @@ func run(base_input: String, root_pem: String, schema: Dictionary, held: Array, 
 
 	# 4 · Proof of possession, with one more ask after a throttle (R-122).
 	var proof_path := ""
+	var auth_path := ""
 	for capability in node_manifest.get("capabilities", []):
 		if capability is Dictionary and capability.get("verb", "") == PROOF_VERB:
 			proof_path = str(capability.get("path", ""))
+		if capability is Dictionary and capability.get("verb", "") == AUTH_VERB:
+			auth_path = str(capability.get("path", ""))
 	if proof_path == "":
 		return _end(out, 4, "amber", "unverifiable-no-proof")
 	var codename := str(node_manifest.get("identity", {}).get("codename", ""))
@@ -158,6 +164,7 @@ func run(base_input: String, root_pem: String, schema: Dictionary, held: Array, 
 			return _end(out, 4, decided.color, decided.reason, {"ask": asks, "cause": decided.cause})
 		break
 	_step(out, 4, "green", "proof-verified", {"ask": asks})
+	out.auth_path = auth_path
 	return _end(out, 0, "green", _green_verdict(trust))
 
 
