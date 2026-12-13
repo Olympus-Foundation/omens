@@ -1,0 +1,644 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/olympus-foundation/grid/blob/brain/2.7.x.x/schema/cosmos-logos-1.2.0.schema.json",
+  "title": "Cosmos-Logos 1.2.0",
+  "description": "Three documents, told apart by shape: a node manifest (identity.role = node), the canonical manifest of the authority (identity.role = authority), and the signed envelope that carries the canonical manifest. Keywords are kept to type, required, properties, additionalProperties, items, enum, const, pattern, minItems, minimum and oneOf, so that a validator can be written by hand on any platform. Rules a schema cannot state (signatures, digests, uniqueness, one active key, no scratch in the canonical manifest) are grid CI's, listed in schema/README.md. Every pattern ends in (?!\n)$ so that no engine accepts a trailing newline (Python and PCRE let $ match before a final newline; ECMAScript does not).",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/node_manifest"
+    },
+    {
+      "$ref": "#/$defs/canonical_manifest"
+    },
+    {
+      "$ref": "#/$defs/signed_envelope"
+    }
+  ],
+  "$defs": {
+    "version": {
+      "type": "string",
+      "pattern": "^1\\.[0-9]+\\.[0-9]+(?!\n)$"
+    },
+    "endpoint": {
+      "description": "Canonical form: https, lowercase ASCII host, no port, no trailing dot, any path prefix kept, no trailing slash.",
+      "type": "string",
+      "pattern": "^https://([a-z0-9]([a-z0-9-]*[a-z0-9])?\\.)*[a-z0-9]([a-z0-9-]*[a-z0-9])?(/[A-Za-z0-9._~-]+)*(?!\n)$"
+    },
+    "url": {
+      "type": "string",
+      "pattern": "^https://[^\\s]+(?!\n)$"
+    },
+    "missing": {
+      "description": "Logos: a value the node cannot give is said, never null and never omitted.",
+      "type": "string",
+      "pattern": "^MISSING — [^\n]+(?!\n)$"
+    },
+    "fingerprint": {
+      "description": "SHA256: then the base64 SHA-256 of the DER certificate (a node key) or of the DER public key (the root).",
+      "type": "string",
+      "pattern": "^SHA256:[A-Za-z0-9+/]{43}=(?!\n)$"
+    },
+    "code_digest": {
+      "type": "string",
+      "pattern": "^SHA256:[A-Za-z0-9+/]{43}=(?!\n)$"
+    },
+    "certificate_pem": {
+      "type": "string",
+      "pattern": "^-----BEGIN CERTIFICATE-----\\n[A-Za-z0-9+/=\\n]+\\n-----END CERTIFICATE-----\\n?(?!\n)$"
+    },
+    "public_key_pem": {
+      "type": "string",
+      "pattern": "^-----BEGIN PUBLIC KEY-----\\n[A-Za-z0-9+/=\\n]+\\n-----END PUBLIC KEY-----\\n?(?!\n)$"
+    },
+    "base64": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9+/]+={0,2}(?!\n)$"
+    },
+    "node_variant": {
+      "enum": [
+        "scratch",
+        "beta",
+        "app",
+        "off-grid"
+      ]
+    },
+    "timestamp": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?Z(?!\n)$"
+    },
+    "relative_path": {
+      "type": "string",
+      "pattern": "^/[^\\s]*(?!\n)$"
+    },
+    "node_manifest": {
+      "type": "object",
+      "required": [
+        "cosmos_logos_version",
+        "identity",
+        "network",
+        "cryptography",
+        "authentication",
+        "jwt",
+        "capabilities",
+        "authority",
+        "trust",
+        "code",
+        "metadata"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "cosmos_logos_version": {
+          "$ref": "#/$defs/version"
+        },
+        "identity": {
+          "type": "object",
+          "required": [
+            "name",
+            "codename",
+            "role",
+            "purpose",
+            "node_variant",
+            "node_dns",
+            "version",
+            "repo"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "codename": {
+              "type": "string"
+            },
+            "role": {
+              "const": "node"
+            },
+            "purpose": {
+              "type": "string"
+            },
+            "description": {
+              "type": "string"
+            },
+            "node_variant": {
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/node_variant"
+                },
+                {
+                  "$ref": "#/$defs/missing"
+                }
+              ]
+            },
+            "node_dns": {
+              "type": "string",
+              "pattern": "^([a-z0-9]([a-z0-9-]*[a-z0-9])?\\.)*[a-z0-9]([a-z0-9-]*[a-z0-9])?(?!\n)$"
+            },
+            "version": {
+              "type": "string"
+            },
+            "repo": {
+              "$ref": "#/$defs/url"
+            },
+            "maintainers": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "display": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "color": {
+              "type": "string"
+            },
+            "homepage": {
+              "$ref": "#/$defs/url"
+            },
+            "icon_url": {
+              "$ref": "#/$defs/url"
+            }
+          }
+        },
+        "network": {
+          "type": "object",
+          "required": [
+            "endpoint"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "endpoint": {
+              "$ref": "#/$defs/endpoint"
+            }
+          }
+        },
+        "cryptography": {
+          "type": "object",
+          "required": [
+            "algorithm",
+            "public_key",
+            "fingerprint",
+            "jwks_url",
+            "signing_header"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "algorithm": {
+              "const": "RSA-SHA256"
+            },
+            "public_key": {
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/certificate_pem"
+                },
+                {
+                  "$ref": "#/$defs/missing"
+                }
+              ]
+            },
+            "fingerprint": {
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/fingerprint"
+                },
+                {
+                  "$ref": "#/$defs/missing"
+                }
+              ]
+            },
+            "public_key_spki": {
+              "$ref": "#/$defs/public_key_pem"
+            },
+            "jwks_url": {
+              "$ref": "#/$defs/url"
+            },
+            "signing_header": {
+              "type": "string"
+            },
+            "cert_developer_name": {
+              "type": "string"
+            },
+            "previous_fingerprint": {
+              "$ref": "#/$defs/fingerprint"
+            },
+            "rotation_signature": {
+              "$ref": "#/$defs/base64"
+            }
+          }
+        },
+        "authentication": {
+          "type": "object",
+          "required": [
+            "protocols"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "_comment": {
+              "type": "string"
+            },
+            "protocols": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "object",
+                "required": [
+                  "channel",
+                  "method"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "channel": {
+                    "type": "string"
+                  },
+                  "method": {
+                    "type": "string"
+                  },
+                  "description": {
+                    "type": "string"
+                  },
+                  "note": {
+                    "type": "string"
+                  },
+                  "request_path": {
+                    "$ref": "#/$defs/relative_path"
+                  },
+                  "verify_path": {
+                    "$ref": "#/$defs/relative_path"
+                  },
+                  "refresh_path": {
+                    "$ref": "#/$defs/relative_path"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "jwt": {
+          "type": "object",
+          "required": [
+            "issuer",
+            "audience",
+            "algorithm",
+            "required_claims"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "_comment": {
+              "type": "string"
+            },
+            "issuer": {
+              "type": "string"
+            },
+            "audience": {
+              "type": "string"
+            },
+            "algorithm": {
+              "const": "RS256"
+            },
+            "access_token_expiry_seconds": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "refresh_token_expiry_seconds": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "required_claims": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "capabilities": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "verb",
+              "path"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "verb": {
+                "type": "string"
+              },
+              "path": {
+                "$ref": "#/$defs/relative_path"
+              },
+              "description": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "authority": {
+          "description": "N-12: the canonical repo and the root fingerprint, each stated or said MISSING with its reason, never omitted.",
+          "type": "object",
+          "required": [
+            "codename",
+            "fingerprint",
+            "repo"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "_comment": {
+              "type": "string"
+            },
+            "codename": {
+              "type": "string"
+            },
+            "fingerprint": {
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/fingerprint"
+                },
+                {
+                  "$ref": "#/$defs/missing"
+                }
+              ]
+            },
+            "repo": {
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/url"
+                },
+                {
+                  "$ref": "#/$defs/missing"
+                }
+              ]
+            },
+            "constitution_url": {
+              "$ref": "#/$defs/url"
+            },
+            "manifesto_url": {
+              "$ref": "#/$defs/url"
+            }
+          }
+        },
+        "trust": {
+          "type": "object",
+          "required": [
+            "ttl"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "ttl": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "code": {
+          "type": "object",
+          "required": [
+            "digest"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "digest": {
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/code_digest"
+                },
+                {
+                  "$ref": "#/$defs/missing"
+                }
+              ]
+            }
+          }
+        },
+        "metadata": {
+          "type": "object",
+          "required": [
+            "updated"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "updated": {
+              "$ref": "#/$defs/timestamp"
+            },
+            "license": {
+              "type": "string"
+            },
+            "tags": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "canonical_manifest": {
+      "type": "object",
+      "required": [
+        "cosmos_logos_version",
+        "identity",
+        "authority",
+        "metadata",
+        "policy",
+        "code",
+        "nodes"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "cosmos_logos_version": {
+          "$ref": "#/$defs/version"
+        },
+        "identity": {
+          "type": "object",
+          "required": [
+            "codename",
+            "role",
+            "repo"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "codename": {
+              "type": "string"
+            },
+            "role": {
+              "const": "authority"
+            },
+            "repo": {
+              "$ref": "#/$defs/url"
+            }
+          }
+        },
+        "authority": {
+          "type": "object",
+          "required": [
+            "codename",
+            "fingerprint"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "codename": {
+              "type": "string"
+            },
+            "fingerprint": {
+              "$ref": "#/$defs/fingerprint"
+            }
+          }
+        },
+        "metadata": {
+          "type": "object",
+          "required": [
+            "serial",
+            "updated"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "serial": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "updated": {
+              "$ref": "#/$defs/timestamp"
+            }
+          }
+        },
+        "policy": {
+          "type": "object",
+          "required": [
+            "default_enforcement"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "default_enforcement": {
+              "enum": [
+                "observe",
+                "enforce"
+              ]
+            }
+          }
+        },
+        "code": {
+          "type": "object",
+          "required": [
+            "digest",
+            "previous"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "digest": {
+              "$ref": "#/$defs/code_digest"
+            },
+            "previous": {
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/code_digest"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        },
+        "nodes": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "key",
+              "label",
+              "node_variant",
+              "endpoint",
+              "enforcement",
+              "default_cluster",
+              "keys"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "key": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9-]*(?!\n)$"
+              },
+              "label": {
+                "type": "string"
+              },
+              "node_variant": {
+                "$ref": "#/$defs/node_variant"
+              },
+              "endpoint": {
+                "$ref": "#/$defs/endpoint"
+              },
+              "enforcement": {
+                "enum": [
+                  "observe",
+                  "enforce"
+                ]
+              },
+              "default_cluster": {
+                "$ref": "#/$defs/endpoint"
+              },
+              "code_digest": {
+                "$ref": "#/$defs/code_digest"
+              },
+              "keys": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "fingerprint",
+                    "status",
+                    "certificate",
+                    "public_key_spki"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "fingerprint": {
+                      "$ref": "#/$defs/fingerprint"
+                    },
+                    "status": {
+                      "enum": [
+                        "active",
+                        "next",
+                        "retiring",
+                        "revoked"
+                      ]
+                    },
+                    "certificate": {
+                      "$ref": "#/$defs/certificate_pem"
+                    },
+                    "public_key_spki": {
+                      "$ref": "#/$defs/public_key_pem"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "signed_envelope": {
+      "type": "object",
+      "required": [
+        "payload",
+        "signature",
+        "root_fingerprint"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "payload": {
+          "$ref": "#/$defs/base64"
+        },
+        "signature": {
+          "$ref": "#/$defs/base64"
+        },
+        "root_fingerprint": {
+          "$ref": "#/$defs/fingerprint"
+        }
+      }
+    }
+  }
+}
