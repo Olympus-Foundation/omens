@@ -24,6 +24,8 @@ extends Node
 
 # Refresh this long before the token's exp.
 const REFRESH_MARGIN_SECONDS := 60
+# The shortest automatic refresh interval the harness may set.
+const AUTO_REFRESH_MIN_SECONDS := 10
 
 signal _refresh_done
 
@@ -36,12 +38,20 @@ var _refresh: String = ""
 var _expires_at: int = 0
 var _pending: Dictionary = {}
 var _refreshing := false
+var _last_refresh: Dictionary = {}
+# 0: refresh automatically REFRESH_MARGIN_SECONDS before exp. N > 0: every N s.
+var _auto_every := 0
+var _timer: Timer
 
 
 func _ready() -> void:
 	_http = AuthHttp.new()
 	add_child(_http)
 	_client = EmailSignIn.new(_http.post_json, _new_request_id)
+	_timer = Timer.new()
+	_timer.one_shot = true
+	_timer.timeout.connect(_on_timer)
+	add_child(_timer)
 	Log.info(&"omens.auth.session.ready", {"surface": EmailSignIn.url_key_for_this_surface(), "persisted": false})
 
 
@@ -79,7 +89,8 @@ func verify_code(code: String) -> Dictionary:
 		_logout_url = str(_pending.logout_url)
 		_pending = {}
 		_hold(r)
-		Log.info(&"omens.auth.session.established", {"account_status": r.account_status, "expires_in_s": _expires_at - _now()})
+		Log.info(&"omens.auth.session.established", {"account_status": r.account_status,
+			"expires_in_s": _expires_at - _now(), "next_refresh_in_s": next_refresh_in()})
 	return r
 
 
@@ -101,20 +112,34 @@ func access_token() -> String:
 		return ""
 	if _expires_at == 0 or _now() < _expires_at - REFRESH_MARGIN_SECONDS:
 		return _access
-	if _refreshing:
-		await _refresh_done
-		return _access if _now() < _expires_at - REFRESH_MARGIN_SECONDS else ""
-	_refreshing = true
-	var r: Dictionary = await _client.refresh(_route, _refresh)
-	var token := ""
-	if r.outcome == "signed-in":
-		_hold(r)
-		token = _access
-	elif r.outcome == "refused":
-		_end_session("refresh-refused")
-	_refreshing = false
-	_refresh_done.emit()
-	return token
+	var r: Dictionary = await _refresh_once("expiry")
+	return _access if r.outcome == "signed-in" else ""
+
+
+# Refreshes now, whatever the token's age. Same shape as
+# EmailSignIn.refresh(), or outcome "signed-out" with no session.
+func refresh_now() -> Dictionary:
+	if not signed_in():
+		return {"outcome": "signed-out", "status": 0, "reason": "no session", "expires_at": 0}
+	return await _refresh_once("manual")
+
+
+# Sets the automatic refresh: 0 refreshes REFRESH_MARGIN_SECONDS before the
+# token expires (the default); N refreshes every N seconds (at least
+# AUTO_REFRESH_MIN_SECONDS), so the refresh can be watched in the log.
+func set_auto_refresh(every_seconds: int) -> void:
+	_auto_every = 0 if every_seconds <= 0 else max(AUTO_REFRESH_MIN_SECONDS, every_seconds)
+	_schedule()
+	Log.info(&"omens.auth.session.auto_refresh", {"every_s": _auto_every, "next_in_s": next_refresh_in()})
+
+
+func auto_refresh_every() -> int:
+	return _auto_every
+
+
+# Seconds until the next automatic refresh; -1 when none is scheduled.
+func next_refresh_in() -> int:
+	return int(ceil(_timer.time_left)) if not _timer.is_stopped() else -1
 
 
 # What callers hold instead of a token (Hard Rule 3).
@@ -134,11 +159,49 @@ func sign_out() -> void:
 # ─── Internals ───────────────────────────────────────────────────────────────
 
 
+# One refresh at a time; callers that arrive during it share its answer.
+func _refresh_once(trigger: String) -> Dictionary:
+	if _refreshing:
+		await _refresh_done
+		return _last_refresh
+	_refreshing = true
+	var r: Dictionary = await _client.refresh(_route, _refresh, trigger)
+	if r.outcome == "signed-in":
+		_hold(r)
+	elif r.outcome == "refused":
+		_end_session("refresh-refused")
+	else:
+		_schedule()
+	_last_refresh = r
+	_refreshing = false
+	_refresh_done.emit()
+	return r
+
+
+func _on_timer() -> void:
+	if signed_in():
+		await _refresh_once("timer")
+
+
+# The next automatic refresh, from the interval or the token's exp.
+func _schedule() -> void:
+	_timer.stop()
+	if not signed_in():
+		return
+	var wait := _auto_every
+	if wait <= 0:
+		if _expires_at == 0:
+			return
+		wait = max(1, _expires_at - REFRESH_MARGIN_SECONDS - _now())
+	_timer.start(float(wait))
+
+
 func _hold(r: Dictionary) -> void:
 	_access = str(r.access_token)
 	if str(r.refresh_token) != "":
 		_refresh = str(r.refresh_token)
 	_expires_at = int(r.expires_at)
+	_schedule()
 
 
 func _end_session(why: String) -> void:
@@ -148,6 +211,8 @@ func _end_session(why: String) -> void:
 	_pending = {}
 	_route = ""
 	_logout_url = ""
+	if _timer != null:
+		_timer.stop()
 	Log.info(&"omens.auth.session.ended", {"why": why})
 
 

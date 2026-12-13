@@ -87,12 +87,14 @@ func verify_code(route_url: String, request_id: String, code: String) -> Diction
 
 
 # Trades a refresh token for a fresh pair. Same shape as verify_code().
-func refresh(route_url: String, refresh_token: String) -> Dictionary:
+# trigger names why (manual, timer, expiry) for the log.
+func refresh(route_url: String, refresh_token: String, trigger: String = "") -> Dictionary:
 	var headers := _headers()
 	headers["x-token-delivery"] = "header"
 	var answer: Dictionary = await _send.call(route_url + "/token/session/refresh", headers, {"refreshToken": refresh_token})
 	var out := _tokens(_read(answer), answer)
-	Log.info(&"omens.auth.session.refresh", {"outcome": out.outcome, "status": out.status, "reason": out.reason})
+	Log.info(&"omens.auth.session.refresh", {"trigger": trigger, "outcome": out.outcome, "status": out.status,
+		"expires_at": out.expires_at, "reason": out.reason})
 	return out
 
 
