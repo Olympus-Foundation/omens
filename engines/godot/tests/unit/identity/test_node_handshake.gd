@@ -104,7 +104,7 @@ func _node_manifest(overrides: Dictionary = {}) -> String:
 		"cryptography": {"algorithm": "RSA-SHA256", "public_key": overrides.get("public_key", _node_cert_pem),
 			"fingerprint": overrides.get("fingerprint", _fingerprint)},
 		"code": {"digest": overrides.get("digest", DIGEST)},
-		"capabilities": [{"verb": "x-node-proof", "path": "/proof"}],
+		"capabilities": [{"verb": "auth", "path": "/services/apexrest/v1/app/auth"}, {"verb": "x-node-proof", "path": "/proof"}],
 	})
 
 
@@ -137,6 +137,7 @@ func test_genuine_node_is_verified_from_its_own_envelope() -> void:
 	assert_int(r.serial).is_equal(3)
 	assert_str(r.code_digest).is_equal(DIGEST)
 	assert_int(r.steps.size()).is_equal(4)
+	assert_str(r.auth_path).is_equal("/services/apexrest/v1/app/auth")
 
 
 func test_the_highest_verified_serial_wins() -> void:
@@ -183,7 +184,9 @@ func test_a_revoked_key_is_refused() -> void:
 
 func test_a_node_with_its_signer_off_is_signer_inactive() -> void:
 	_serve(_canonical(3), _node_manifest({"public_key": "MISSING — signer inactive", "fingerprint": "MISSING — signer inactive"}))
-	assert_str((await _run()).verdict).is_equal("signer-inactive")
+	var r: Dictionary = await _run()
+	assert_str(r.verdict).is_equal("signer-inactive")
+	assert_str(r.auth_path).is_empty()
 
 
 func test_a_node_that_cannot_be_reached_says_why() -> void:

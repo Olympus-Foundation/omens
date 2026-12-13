@@ -41,6 +41,7 @@ var _param_box: VBoxContainer
 var _run_button: Button
 var _result_pane: RichTextLabel
 var _log_view: RichTextLabel
+var _log_note: Label
 
 var _selected_capability: Capability = null
 var _tree_items_by_id: Dictionary = {}  # StringName → TreeItem
@@ -51,6 +52,7 @@ func _ready() -> void:
 	_build_ui()
 	_populate_tree()
 	Log.log_entry_appended.connect(_on_log_entry_appended)
+	Log.cleared.connect(_on_log_cleared)
 	for entry in Log.recent(100):
 		_append_log_entry(entry)
 	Log.info(&"omens.harness.ready", {
@@ -233,10 +235,26 @@ func _build_log_pane(parent: HSplitContainer) -> void:
 	margin.add_child(vbox)
 	parent.add_child(margin)
 
+	var header := HBoxContainer.new()
+	header.add_theme_constant_override("separation", 6)
+	vbox.add_child(header)
 	var label := Label.new()
 	label.text = "LOG STREAM"
 	label.add_theme_color_override("font_color", Color(0.65, 0.65, 0.70))
-	vbox.add_child(label)
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header.add_child(label)
+	for spec in [["Clear", _on_log_clear_pressed], ["Copy", _on_log_copy_pressed], ["Save", _on_log_save_pressed]]:
+		var button := Button.new()
+		button.text = spec[0]
+		button.pressed.connect(spec[1])
+		header.add_child(button)
+
+	# Where a copy or save went. UI state only: never logged.
+	_log_note = Label.new()
+	_log_note.add_theme_color_override("font_color", Color(0.65, 0.65, 0.70))
+	_log_note.add_theme_font_size_override("font_size", 11)
+	_log_note.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
+	vbox.add_child(_log_note)
 
 	_log_view = RichTextLabel.new()
 	_log_view.bbcode_enabled = true
@@ -439,6 +457,28 @@ func _status_color(status: int) -> String:
 
 func _on_log_entry_appended(entry) -> void:
 	_append_log_entry(entry)
+
+
+# Clear, Copy and Save act on Log's in-memory ring, never on the log file, and
+# log nothing themselves (CLAUDE.md, "The log is for the system").
+
+
+func _on_log_clear_pressed() -> void:
+	Log.clear()
+	_log_note.text = ""
+
+
+func _on_log_cleared() -> void:
+	_log_view.clear()
+
+
+func _on_log_copy_pressed() -> void:
+	LogExport.copy(Log.export_text())
+	_log_note.text = "Copied to the clipboard"
+
+
+func _on_log_save_pressed() -> void:
+	_log_note.text = "Saved: " + LogExport.save(Log.export_text())
 
 
 func _append_log_entry(entry) -> void:

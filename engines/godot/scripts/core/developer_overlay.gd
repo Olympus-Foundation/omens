@@ -17,6 +17,7 @@ func _ready() -> void:
 	_build_ui()
 	visible = false
 	Log.log_entry_appended.connect(_on_log_entry_appended)
+	Log.cleared.connect(func() -> void: _text.clear())
 	for entry in Log.recent(_MAX_LINES):
 		_append_line(_format_entry(entry))
 	Log.info(&"omens.overlay.ready", {
