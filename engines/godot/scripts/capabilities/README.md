@@ -16,7 +16,7 @@ No per-capability UI code is needed — the harness builds the form from each ca
 
 - **File naming:** `<category>_<snake_name>.gd` (e.g., `pantheon_athena_chat.gd`). The filename is not load-bearing — the `id()` return is.
 - **ID naming:** `&"<category>.<dot.separated.name>"` matching `category()` as the prefix (e.g., `&"pantheon.athena.chat"`).
-- **Category:** lowercase StringName matching the top-level grouping in the harness tree (`&"auth"`, `&"pantheon"`, `&"scene"`, `&"3d"`, `&"multiplayer"`, `&"meta"`, `&"misc"`).
+- **Category:** lowercase StringName matching the top-level grouping in the harness tree (`&"auth"`, `&"grid"`, `&"pantheon"`, `&"scene"`, `&"3d"`, `&"multiplayer"`, `&"meta"`, `&"misc"`).
 - **No state between runs** unless strictly necessary. If you cache (e.g., an HTTP client), make it explicit.
 
 ## What this directory is NOT

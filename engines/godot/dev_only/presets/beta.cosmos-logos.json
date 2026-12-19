@@ -1,0 +1,41 @@
+{
+  "cosmos_logos_version": "1.2.0",
+  "identity": {
+    "codename": "olympus-foundation",
+    "role": "authority",
+    "repo": "https://github.com/olympus-foundation/grid"
+  },
+  "authority": {
+    "codename": "olympus-foundation",
+    "fingerprint": "SHA256:bQdorXvaxLYPyyJO3db8c8zB6UZqRGyzwaiFDFzgAm0="
+  },
+  "metadata": {
+    "serial": 1,
+    "updated": "2026-12-19T01:41:54Z"
+  },
+  "policy": {
+    "default_enforcement": "enforce"
+  },
+  "code": {
+    "digest": "SHA256:WwP7Oo0x5gU+5drolN2+AUWfj/2bbQA2SIFH/yzZZOk=",
+    "previous": null
+  },
+  "nodes": [
+    {
+      "key": "beta",
+      "label": "Beta",
+      "node_variant": "beta",
+      "endpoint": "https://beta.olympus-grid.com",
+      "enforcement": "enforce",
+      "default_cluster": "https://beta.olympus-gpt.ai",
+      "keys": [
+        {
+          "fingerprint": "SHA256:eFfMhkrVVS1+StbQexlZPPyr0sTVJ3nyrq+OlcrpQ5o=",
+          "status": "active",
+          "certificate": "-----BEGIN CERTIFICATE-----\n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\nTAYl\n-----END CERTIFICATE-----\n",
+          "public_key_spki": "-----BEGIN PUBLIC KEY-----\nMIICIjANBgkqhkiG9w0BAQEFAAOCAg8AMIICCgKCAgEA9qz+dpA17w4fhoVWfmFr\nrfSGSp+v9xMUoUEqmp7pzTx2SYW4xcy/qdfWqqgiV3PPqHWD6Cc9WsHH/+6ws8wY\nk8pFWzDWcNFZoLmOPl7AVwENWIbyTsnxwTIgAVKDhZ6JGfUApH0NlUXwFUlCCWEG\n+z5209nz5BTnygDX7A5+K7Z51s0K+i/dUEZ0XntHL8wi6mMightm2OK7lYDdFx8v\nxscd6NYqetZtwtUxhzruKyXpZX1yMbJ/ncpfzPywrtlBie4jKqookzO8fpUReolw\no0uie1GwEsFcefJ8lTfZutbLR9x1Sl7GTTvmrT1A8NtFWEJhdVr1m0H+VLT9Gh4h\nArnG/tjtaUeWj7stgY/2Nw5Jko466hBXtIX848WeB6suKOhXYJjsWkHO+Kg9Ws+n\nn6Jnwb3+FTfPBxwqodZdKEWCvkiDsbjBOUGyXIz4Xs16vwHmuDv6ltKnHwmI5aoV\nhl7Xlbv1xE9N80ETzHAy8Evgg4aw4Moce0y577PMOlonBQJUbofuu9qZF3Q7Pkk0\niU505cAZo0YdRD1n1JidYT+UWQM++KSmbL7utW/pMfdY+80PJxJ5wDQXKVhFmnf8\naLwhxtD2zyIFbXnwn9NWlsoCocmNPxrniYcZuaqn6LxsnqvcHUj4yW5TD4tzdJlu\nVz0x+HT/F2gHPg4j3wAmuK0CAwEAAQ==\n-----END PUBLIC KEY-----\n"
+        }
+      ]
+    }
+  ]
+}

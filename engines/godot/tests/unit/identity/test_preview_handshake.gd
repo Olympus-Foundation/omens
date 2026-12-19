@@ -129,22 +129,28 @@ func test_a_preview_entry_with_a_non_canonical_endpoint_is_ignored() -> void:
 	assert_int(_preview_handshake(_preview(_node_key, "https://Scratch.example/iris/")).preview_count()).is_equal(0)
 
 
-# ─── R-124 in preview: the entry's own digest alone governs ──────────────────
+# ─── A preview names no code (ADR-015 §6, amended 2026-12-19) ────────────────
 
 
-func test_preview_entry_digest_governs_over_the_top_level() -> void:
-	# The node states DIGEST; the entry says DIGEST, the top level says TOP_DIGEST.
-	var r: Dictionary = await _preview_handshake(_preview(_node_key, BASE, DIGEST, TOP_DIGEST)).run(BASE, _root.save_to_string(true), {}, [], 0)
-	assert_str(r.verdict).is_equal("verified-preview")
+func _step3(r: Dictionary) -> Dictionary:
+	for s in r.steps:
+		if int(s.step) == 3:
+			return s
+	return {}
 
 
-func test_preview_top_level_digest_does_not_pass_when_the_entry_differs() -> void:
-	# The node states DIGEST, which is only the top level here; the entry names another.
+func test_preview_code_is_unverifiable_whatever_the_preview_names() -> void:
+	# The node states DIGEST; the entry and the top level name other digests.
 	var other := "SHA256:OOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO="
-	var r: Dictionary = await _preview_handshake(_preview(_node_key, BASE, other, DIGEST)).run(BASE, _root.save_to_string(true), {}, [], 0)
-	assert_str(r.verdict).is_equal("code-mismatch")
-
-
-func test_preview_without_an_entry_digest_uses_the_top_level() -> void:
-	var r: Dictionary = await _preview_handshake(_preview(_node_key, BASE, "", DIGEST)).run(BASE, _root.save_to_string(true), {}, [], 0)
+	var r: Dictionary = await _preview_handshake(_preview(_node_key, BASE, other, TOP_DIGEST)).run(BASE, _root.save_to_string(true), {}, [], 0)
 	assert_str(r.verdict).is_equal("verified-preview")
+	assert_str(r.color).is_equal("green")
+	assert_str(str(_step3(r).color)).is_equal("amber")
+	assert_str(str(_step3(r).reason)).is_equal("code-unverifiable")
+	assert_str(r.code_digest).is_equal(DIGEST)
+
+
+func test_preview_with_no_digest_still_runs_to_the_proof() -> void:
+	var r: Dictionary = await _preview_handshake(_preview(_node_key, BASE, "", "")).run(BASE, _root.save_to_string(true), {}, [], 0)
+	assert_str(r.verdict).is_equal("verified-preview")
+	assert_str(str(_step3(r).reason)).is_equal("code-unverifiable")

@@ -110,12 +110,19 @@ func logout(logout_url_: String, access_token: String, refresh_token: String) ->
 	return outcome
 
 
-# The node's logout route, beside its sign-in route: <...>/v1/app/auth becomes
-# <...>/v1/auth/logout, keeping whatever namespace the node's path carries.
-static func logout_url(endpoint: String, auth_path: String) -> String:
+# The node's API base, the root its sign-in route hangs from: <...>/v1/app/auth
+# becomes <...>/v1, keeping whatever namespace the node's path carries. "" when
+# the auth path is not of that shape.
+static func api_base(endpoint: String, auth_path: String) -> String:
 	if not auth_path.ends_with("/app/auth"):
 		return ""
-	return endpoint + auth_path.trim_suffix("/app/auth") + "/auth/logout"
+	return endpoint + auth_path.trim_suffix("/app/auth")
+
+
+# The node's logout route, beside its sign-in route: <api base>/auth/logout.
+static func logout_url(endpoint: String, auth_path: String) -> String:
+	var base := api_base(endpoint, auth_path)
+	return base + "/auth/logout" if base != "" else ""
 
 
 # The claims of a JWT, unverified: read for exp only. The token's trust is the
@@ -138,9 +145,14 @@ func _headers() -> Dictionary:
 	return {"X-Request-ID": str(_request_id.call()), "x-developer-key": DEVELOPER_KEY}
 
 
+func _read(answer: Dictionary) -> Dictionary:
+	return read_answer(answer)
+
+
 # {outcome: ok|refused|unreachable, status, reason, result}. The node wraps its
 # answer as {statusCode, result} and may say no inside a 200 (statusCode >= 400).
-func _read(answer: Dictionary) -> Dictionary:
+# Any reader of the node's API shares it (ClusterRegistryClient).
+static func read_answer(answer: Dictionary) -> Dictionary:
 	var out := {"outcome": "unreachable", "status": int(answer.get("status", 0)), "reason": "", "result": {}}
 	if not answer.get("ok", false):
 		out.reason = str(answer.get("cause", "network"))

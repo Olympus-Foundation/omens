@@ -37,7 +37,7 @@ Four steps, each visible on demand:
 3. **Manifest**: fetch the node's own manifest (5 s timeout, no credentials, no custom headers). Its endpoint, its key (recomputed from its certificate) and its code digest must match what the signed manifest lists.
 4. **Proof**: send a fresh 32-byte challenge. The node signs a fixed frame that binds its endpoint, its key fingerprint and the hash of the challenge. Omens verifies that signature under the key **the signed manifest** publishes for that fingerprint, not under a key the node served.
 
-Verdicts: **green** `verified`; **amber** in flight, `unverifiable-no-key`, `unverifiable-no-proof`; **red** for everything else, each with its reason. Redirects are refused. TLS, revocation and signature checks are never switched off.
+Verdicts: **green** `verified`; **amber** in flight, `code-unverifiable` (§6), `unverifiable-no-key`, `unverifiable-no-proof`; **red** for everything else, each with its reason. Redirects are refused. TLS, revocation and signature checks are never switched off.
 
 ### 4. Where the envelope comes from
 
@@ -52,6 +52,13 @@ The challenge's bytes come from `Crypto.generate_random_bytes()`, at one call si
 ### 6. Developer builds only: preview and test roots
 
 - A developer may paste an unsigned list of scratch nodes into the harness for one session (`verified-preview`, always marked, never persisted, never fetched from a network).
+- **Developer presets** (amended 2026-12-18, the Steward's ruling). A preview file may also be committed under `dev_only/presets/`. Each node it lists is offered as a choice, `<label> · developer preset`, and runs exactly as a pasted preview would:
+  - it ends `verified-preview`, always marked, never counting for a gate;
+  - it never touches the serial floor or the cached copy;
+  - wherever the signed manifest lists the same endpoint, the signed manifest alone decides.
+  - **Code is not pinned** (amended 2026-12-19, the Steward's ruling). An unsigned listing, pasted or preset, never vouches for code. Step 3 observes the node's code digest as `code-unverifiable` (amber) and the run goes on, so the key and the proof still decide. A code mismatch stays red only against a root-signed source. This matches the Agent's observe mode.
+  - A preset's keys and certificate come from a published source named beside it, with its commit and git blob (the first is grid's `cosmos-logos.json`). They are never taken from the node's endpoint. A preset is refreshed by copying that source unchanged, never by editing it.
+  - This is not a pin store and not trust on first use: nothing is learned from a node, and nothing a node says is kept.
 - Unit tests generate a throw-away **test root** to sign test manifests.
 - Both live in a folder that the release export presets leave out. The harness loads that folder only if it is present. CI lists the release pack and fails if the folder appears. **A release build contains no preview code and no test root.**
 
@@ -72,7 +79,7 @@ ADR-011's scope sets goals this decision does not meet. Each departure is delibe
 
 - **Article 17, "no third-party data flows".** Omens reads only the node and a public address operated by the Foundation. It never reads a third-party host such as GitHub. A public address that a third party operates would not satisfy this ADR.
 - **Hard Rule 4**: clarified (§5 above).
-- **§6.1 `IdentityNodes`**: this ADR is its trust model. The node list comes from the verified manifest plus a custom URL. There is no pin store.
+- **§6.1 `IdentityNodes`**: this ADR is its trust model. The node list comes from the verified manifest plus a custom URL, and, in developer builds only, the developer presets (§6). There is no pin store.
 
 ## Consequences
 

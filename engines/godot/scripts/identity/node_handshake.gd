@@ -11,7 +11,10 @@ extends RefCounted
 #   jitter: func() -> float, seconds in [0, 5]                (RngService stream in production)
 #
 # run() returns {color, verdict, reason, endpoint, fingerprint, code_digest,
-# serial, source, steps: [{step, color, reason}], envelope, auth_path}.
+# serial, source, steps: [{step, color, reason}], envelope, auth_path,
+# default_cluster}. default_cluster is the cluster the node's listing names,
+# set once the node is listed (signed or preview); it is a name to show and a
+# default to offer, never a trust decision.
 # auth_path is the sign-in route the node's own manifest names (verb "auth"),
 # set only when the node has proved itself. envelope is the
 # exact bytes of the copy trusted (never logged). It logs one business event
@@ -41,7 +44,7 @@ func _init(fetch: Callable, sleep: Callable, jitter: Callable) -> void:
 # serial_floor: the highest serial this device has verified.
 func run(base_input: String, root_pem: String, schema: Dictionary, held: Array, serial_floor: int) -> Dictionary:
 	var out := {"color": "amber", "verdict": "", "reason": "", "endpoint": "", "fingerprint": "",
-		"code_digest": "", "serial": 0, "source": "", "trust": "", "unsigned_source": "", "steps": [], "envelope": PackedByteArray(), "auth_path": ""}
+		"code_digest": "", "serial": 0, "source": "", "trust": "", "unsigned_source": "", "steps": [], "envelope": PackedByteArray(), "auth_path": "", "default_cluster": ""}
 	var base := NodeTrust.base_url_from_input(base_input)
 	out.endpoint = base
 
@@ -88,13 +91,14 @@ func run(base_input: String, root_pem: String, schema: Dictionary, held: Array, 
 		if node.is_empty():
 			return _end(out, 2, "red", "not-published")
 		trust = "unsigned"
-		code = _unsigned_code(node)
 	# R-124: where the node's entry carries its own code_digest, that alone
-	# governs for this node; otherwise the manifest's digest or previous.
-	if str(node.get("code_digest", "")) != "":
+	# governs for this node; otherwise the manifest's digest or previous. Only
+	# a root-signed listing vouches for code: an unsigned one names none.
+	if trust == "signed" and str(node.get("code_digest", "")) != "":
 		code = {"digest": str(node.code_digest), "previous": ""}
 	out.trust = trust
-	var listing_detail := {"node": node.get("key", ""), "trust": trust}
+	out.default_cluster = str(node.get("default_cluster", ""))
+	var listing_detail := {"node": node.get("key", ""), "trust": trust, "default_cluster": out.default_cluster}
 	if trust != "signed":
 		listing_detail["unsigned_source"] = _unsigned_source_label()
 		out.unsigned_source = listing_detail.unsigned_source
@@ -132,9 +136,15 @@ func run(base_input: String, root_pem: String, schema: Dictionary, held: Array, 
 		return _end(out, 3, "red", "key-revoked")
 	var stated := str(node_manifest.get("code", {}).get("digest", ""))
 	out.code_digest = stated
-	if stated == "" or not (stated == str(code.get("digest", "")) or stated == str(code.get("previous", ""))):
-		return _end(out, 3, "red", "code-mismatch")
-	_step(out, 3, "green", "manifest-matches", {"fingerprint": fingerprint, "code_digest": stated})
+	if trust == "signed":
+		if stated == "" or not (stated == str(code.get("digest", "")) or stated == str(code.get("previous", ""))):
+			return _end(out, 3, "red", "code-mismatch")
+		_step(out, 3, "green", "manifest-matches", {"fingerprint": fingerprint, "code_digest": stated})
+	else:
+		# No signed release source names this node's code, so its digest is
+		# observed, never held to anything (ADR-015 §6): amber, and the key
+		# and the proof still decide.
+		_step(out, 3, "amber", "code-unverifiable", {"fingerprint": fingerprint, "code_digest": stated})
 
 	# 4 · Proof of possession, with one more ask after a throttle (R-122).
 	var proof_path := ""
@@ -184,11 +194,6 @@ func _may_continue_unsigned() -> bool:
 # signed manifest. Never consulted where the signed manifest lists the endpoint.
 func _find_unsigned_node(_base: String) -> Dictionary:
 	return {}
-
-
-# The code digests an unsigned listing allows: the node's own entry by default.
-func _unsigned_code(node: Dictionary) -> Dictionary:
-	return {"digest": node.get("code_digest", ""), "previous": ""}
 
 
 # Names the unsigned source a listing came from, for the log.

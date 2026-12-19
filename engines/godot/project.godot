@@ -23,6 +23,7 @@ BuildInfo="*res://scripts/core/build_info.gd"
 Rng="*res://scripts/core/rng.gd"
 IdentityNodes="*res://scripts/core/identity_nodes.gd"
 AuthSession="*res://scripts/core/auth_session.gd"
+Clusters="*res://scripts/core/clusters.gd"
 Capabilities="*res://scripts/core/capability_registry.gd"
 DevOverlay="*res://scripts/core/developer_overlay.gd"
 
