@@ -89,14 +89,14 @@ func run_async(params: Dictionary, context) -> void:
 		var preview := str(params.get(&"preview", "")).strip_edges()
 		if why == "manifest-untrusted" and preview == "" and IdentityNodes.has_developer_preview():
 			why += " (developer build: no preview pasted, and this build holds no signed manifest)"
-		elif r.trust == "unsigned" and (why == "code-mismatch" or why == "key-mismatch"):
+		elif r.trust == "unsigned" and why == "key-mismatch":
 			if preview == "" and IdentityNodes.is_preset(choice):
-				why += " (the developer preset (%s) does not match what this node serves now: refresh it from grid's cosmos-logos.json, or paste the newest preview file, and run again)" % r.unsigned_source
+				why += " (the developer preset (%s) does not list the key this node serves now: refresh it from grid's cosmos-logos.json, or paste the newest preview file, and run again)" % r.unsigned_source
 			else:
-				why += " (the preview you pasted (%s) does not match what this node serves now: paste the newest preview file and run again)" % r.unsigned_source
+				why += " (the preview you pasted (%s) does not list the key this node serves now: paste the newest preview file and run again)" % r.unsigned_source
 		context.done(CapabilityResult.fail(why, data))
 	else:
 		var note := str(r.verdict)
 		if r.color == "green":
-			note = "%s: unsigned preview, developer build" % r.verdict if r.trust != "signed" else "verified from a %s copy, not a fresh one" % r.source
+			note = "%s: unsigned preview, developer build; code unverifiable (no signed release source)" % r.verdict if r.trust != "signed" else "verified from a %s copy, not a fresh one" % r.source
 		context.done(CapabilityResult.partial(data, note))

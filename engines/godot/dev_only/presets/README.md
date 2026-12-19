@@ -23,6 +23,9 @@ named below. They are never taken from the node's endpoint.
 Checking a preset against its source: `git hash-object <file>` must print the
 blob id above, which is the blob of the source file at that commit.
 
+The file's `code.digest` is not used: an unsigned listing names no code
+(ADR-015 §6), so a deploy that moves the node's code leaves the preset valid and
+the handshake shows step 3 `code-unverifiable` (amber).
+
 To refresh, copy the source file unchanged and update its row here. Do this
-when grid moves the node's `code.digest` or rotates its key; the handshake then
-ends `code-mismatch` or `key-mismatch`.
+when grid rotates the node's key; the handshake then ends `key-mismatch`.
