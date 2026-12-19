@@ -18,6 +18,11 @@ extends Node
 #
 # Kept on the device (user://identity_nodes.json): the choice, the custom URL,
 # the highest serial verified, and the last verified envelope. Never a key.
+#
+# Developer builds only (ADR-015 §6): committed presets under
+# res://dev_only/presets/, each a preview file. A node a preset lists is
+# offered as "<label> · developer preset" and runs as an unsigned preview,
+# never as signed. Release export presets leave res://dev_only/ out.
 
 
 const ROOT_PATH := "res://trust/cosmos-logos.root.pem"
@@ -27,6 +32,8 @@ const STATE_PATH := "user://identity_nodes.json"
 const CUSTOM := "Custom URL"
 # Present only in developer builds; release presets leave res://dev_only/ out.
 const PREVIEW_SCRIPT := "res://dev_only/preview_handshake.gd"
+const PRESETS_DIR := "res://dev_only/presets"
+const PRESET_SUFFIX := " · developer preset"
 
 # A schema no document can satisfy: used when the build carries none.
 const _REFUSE_ALL := {"type": "no-schema-in-this-build"}
@@ -38,6 +45,8 @@ var _state: Dictionary = {"choice": "", "custom_url": "", "serial_floor": 0, "ca
 var _http: NodeHttp
 # The node that last proved itself in this session, for sign-in. Memory only.
 var _verified: Dictionary = {}
+# Developer builds only: label -> {endpoint, text}, from res://dev_only/presets/.
+var _presets: Dictionary = {}
 
 
 func _ready() -> void:
@@ -52,6 +61,8 @@ func _ready() -> void:
 		if parsed is Dictionary:
 			_schema = parsed
 	_load_state()
+	if has_developer_preview():
+		_presets = _load_presets()
 	var shipped := _open(_shipped)
 	Log.info(&"omens.identity.nodes.ready", {
 		"build": "developer" if has_developer_preview() else "release",
@@ -60,17 +71,28 @@ func _ready() -> void:
 		"schema": "present" if _schema != _REFUSE_ALL else "absent",
 		"shipped_serial": shipped.get("serial", 0),
 		"serial_floor": int(_state.serial_floor),
+		"presets": _presets.size(),
 	})
 
 
-# The nodes the newest verified manifest on this device lists, by label, plus
-# the custom URL choice. With no verified manifest only the custom URL is left.
+# The nodes the newest verified manifest on this device lists, by label, then
+# (developer builds only) the developer presets, then the custom URL choice.
+# With no verified manifest and no preset only the custom URL is left.
 func choices() -> Array[String]:
 	var out: Array[String] = []
 	for node in _known_nodes():
 		out.append(str(node.get("label", node.get("key", ""))))
+	var labels: Array = _presets.keys()
+	labels.sort()
+	for label in labels:
+		out.append(str(label))
 	out.append(CUSTOM)
 	return out
+
+
+# True when this choice is a developer preset (developer builds only).
+func is_preset(choice: String) -> bool:
+	return _presets.has(choice)
 
 
 # True only in a developer build: the preview script is in this build.
@@ -97,6 +119,14 @@ func run_handshake(choice: String, url: String, preview_text: String = "") -> Di
 		for node in _known_nodes():
 			if str(node.get("label", node.get("key", ""))) == choice:
 				base = str(node.get("endpoint", ""))
+	# A developer preset names its node, and its text is the preview for this
+	# run unless one was pasted. The signed manifest still decides wherever it
+	# lists the endpoint (the handshake asks it first).
+	var preset: Dictionary = _presets.get(choice, {})
+	if not preset.is_empty():
+		base = str(preset.endpoint)
+		if preview_text.strip_edges() == "":
+			preview_text = str(preset.text)
 	_state.choice = choice
 	_state.custom_url = url if choice == CUSTOM else _state.custom_url
 	var held: Array = []
@@ -129,7 +159,35 @@ func verified_node() -> Dictionary:
 	return _verified.duplicate()
 
 
+# The choices one preset file offers: {"<label> · developer preset":
+# {endpoint, text}}, one per node whose endpoint is already canonical. Text that
+# is not a preview file offers nothing.
+static func preset_choices(text: String) -> Dictionary:
+	var out := {}
+	var parsed: Variant = NodeTrust.parse_json(text)
+	if not (parsed is Dictionary and parsed.get("nodes") is Array):
+		return out
+	for node in parsed.nodes:
+		if not node is Dictionary:
+			continue
+		var endpoint := str(node.get("endpoint", ""))
+		if endpoint == "" or NodeTrust.canonical_endpoint(endpoint) != endpoint:
+			continue
+		out[str(node.get("label", node.get("key", endpoint))) + PRESET_SUFFIX] = {"endpoint": endpoint, "text": text}
+	return out
+
+
 # ─── Internals ───────────────────────────────────────────────────────────────
+
+
+func _load_presets() -> Dictionary:
+	var out := {}
+	if not DirAccess.dir_exists_absolute(PRESETS_DIR):
+		return out
+	for file in DirAccess.get_files_at(PRESETS_DIR):
+		if file.get_extension() == "json":
+			out.merge(preset_choices(FileAccess.get_file_as_string(PRESETS_DIR.path_join(file))))
+	return out
 
 
 func _known_nodes() -> Array:

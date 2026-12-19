@@ -42,7 +42,7 @@ func parameter_schema() -> Array[Dictionary]:
 			"choices": choices,
 			"default": current if choices.has(current) else choices[0],
 			"required": true,
-			"hint": "A node the signed manifest lists, or a custom URL",
+			"hint": "A node the signed manifest lists, a developer preset (developer builds only), or a custom URL",
 		},
 		{
 			"name": &"custom_url",
@@ -90,7 +90,10 @@ func run_async(params: Dictionary, context) -> void:
 		if why == "manifest-untrusted" and preview == "" and IdentityNodes.has_developer_preview():
 			why += " (developer build: no preview pasted, and this build holds no signed manifest)"
 		elif r.trust == "unsigned" and (why == "code-mismatch" or why == "key-mismatch"):
-			why += " (the preview you pasted (%s) does not match what this node serves now: paste the newest preview file and run again)" % r.unsigned_source
+			if preview == "" and IdentityNodes.is_preset(choice):
+				why += " (the developer preset (%s) does not match what this node serves now: refresh it from grid's cosmos-logos.json, or paste the newest preview file, and run again)" % r.unsigned_source
+			else:
+				why += " (the preview you pasted (%s) does not match what this node serves now: paste the newest preview file and run again)" % r.unsigned_source
 		context.done(CapabilityResult.fail(why, data))
 	else:
 		var note := str(r.verdict)
