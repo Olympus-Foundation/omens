@@ -134,3 +134,9 @@ func test_the_token_is_asked_for_on_each_call() -> void:
 	await client.list_mine(BASE)
 	assert_str(_sent[0].headers["x-user-identity"]).is_equal("eyJ.access.token")
 	assert_str(_sent[1].headers["x-user-identity"]).is_equal("eyJ.fresh.token")
+
+
+func test_the_console_line_shows_label_domain_status_and_place() -> void:
+	var line := GridClustersListCapability._line({"clusterName": "Local Dev Tunnel", "domain": "dev.example",
+		"status": "Live", "runtime": "offgrid", "region": "us-east-1"})
+	assert_str(line).is_equal("Local Dev Tunnel · dev.example · Live · offgrid/us-east-1")
