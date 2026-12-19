@@ -3,8 +3,9 @@ extends Capability
 
 
 # "List Clusters": the Clusters the signed-in Identity may use, read from the
-# node it signed in to (GET /v1/grid/clusters/me). Step 1's cluster selection
-# starts here; picking one comes next. ClusterRegistryClient logs
+# node it signed in to (GET /v1/grid/clusters/me). The listing is kept for
+# this session (Clusters), so "Cluster" can offer its Live rows and honor a
+# saved choice the node lists again. ClusterRegistryClient logs
 # omens.grid.clusters.list; this capability adds no event of its own.
 #
 # PASS    the node answered with one Cluster or more
@@ -43,6 +44,8 @@ func run_async(_params: Dictionary, context) -> void:
 	var client := ClusterRegistryClient.new(AuthSession.network().get_json, AuthSession.token_provider(),
 		AuthSession.request_id_provider())
 	var r: Dictionary = await client.list_mine(AuthSession.api_base())
+	if r.outcome == "ok":
+		Clusters.note_listed(AuthSession.api_base(), r.clusters)
 	var data := {"outcome": r.outcome, "status": r.status, "node": r.node, "count": r.count}
 	var clusters: Array = r.clusters
 	for i in clusters.size():

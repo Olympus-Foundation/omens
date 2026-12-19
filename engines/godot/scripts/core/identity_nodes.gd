@@ -145,7 +145,8 @@ func run_handshake(choice: String, url: String, preview_text: String = "") -> Di
 	var result: Dictionary = await handshake.run(base, _root_pem, _schema, held, int(_state.serial_floor))
 	_verified = {}
 	if result.color == "green":
-		_verified = {"endpoint": result.endpoint, "auth_path": result.auth_path, "verdict": result.verdict}
+		_verified = {"endpoint": result.endpoint, "auth_path": result.auth_path, "verdict": result.verdict,
+			"default_cluster": result.default_cluster}
 	if result.source == "node" and result.trust == "signed" and int(result.serial) >= int(_state.serial_floor):
 		_state.serial_floor = int(result.serial)
 		_state.cached = Marshalls.raw_to_base64(result.envelope)
@@ -154,7 +155,7 @@ func run_handshake(choice: String, url: String, preview_text: String = "") -> Di
 
 
 # The node that proved itself last in this session: {endpoint, auth_path,
-# verdict}, or {} when none has. Sign-in goes only to such a node.
+# verdict, default_cluster}, or {} when none has. Sign-in goes only to such a node.
 func verified_node() -> Dictionary:
 	return _verified.duplicate()
 
