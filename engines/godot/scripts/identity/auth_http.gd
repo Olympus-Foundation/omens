@@ -2,16 +2,19 @@ class_name AuthHttp
 extends Node
 
 
-# Sign-in's one way onto the network: a JSON POST to a node that proved itself.
-# The handshake's NodeHttp stays GET-only and credential-free (ADR-015); this
-# is the separate road that carries an e-mail address, a code or a token.
+# The road onto the network that carries an e-mail address, a code or a token,
+# to a node that proved itself: a JSON POST for sign-in, and a GET for a
+# signed-in read (the cluster list). The handshake's NodeHttp stays GET-only
+# and credential-free (ADR-015); nothing that carries a credential goes there.
 #
-# Hard Rule 2: the body is UTF-8 bytes with an explicit charset and an explicit
-# Content-Length; never chunked. Hard Rule 1: JSON.stringify, no reflection.
-# A 10-second timeout, no redirects, Godot's default TLS checks.
+# Hard Rule 2: a body is UTF-8 bytes with an explicit charset and an explicit
+# Content-Length; never chunked. A GET sends no body. Hard Rule 1:
+# JSON.stringify, no reflection. A 10-second timeout, no redirects, Godot's
+# default TLS checks.
 #
-# post_json() returns {ok, status, body: PackedByteArray, headers: {lowercase
-# name: value}, cause}. ok is false only when no HTTP answer arrived.
+# post_json() and get_json() return {ok, status, body: PackedByteArray,
+# headers: {lowercase name: value}, cause}. ok is false only when no HTTP
+# answer arrived.
 #
 # Web exports ask the browser's fetch, credentials omitted, redirect "error".
 # The browser shows a cross-origin answer's headers only where the node lists
@@ -20,12 +23,14 @@ extends Node
 
 const TIMEOUT_SECONDS: float = 10.0
 
-const _WEB_POST_JS := """
-window.__omensAuthPost = function (url, headersJson, body, done) {
+const _WEB_JS := """
+window.__omensAuthFetch = function (method, url, headersJson, body, done) {
 	const abort = new AbortController();
 	const timer = setTimeout(() => abort.abort(), %d);
-	fetch(url, { method: "POST", mode: "cors", credentials: "omit", redirect: "error",
-			cache: "no-store", headers: JSON.parse(headersJson), body: body, signal: abort.signal })
+	const init = { method: method, mode: "cors", credentials: "omit", redirect: "error",
+			cache: "no-store", headers: JSON.parse(headersJson), signal: abort.signal };
+	if (method !== "GET") init.body = body;
+	fetch(url, init)
 		.then((r) => r.text().then((text) => {
 			clearTimeout(timer);
 			const headers = {};
@@ -51,16 +56,37 @@ func post_json(url: String, headers: Dictionary, body: Dictionary) -> Dictionary
 		if str(name).to_lower() != "content-type" and str(name).to_lower() != "content-length":
 			all[name] = headers[name]
 	if OS.has_feature("web"):
-		return await _post_web(url, all, bytes)
-	var lines := PackedStringArray()
-	for name in all:
-		lines.append("%s: %s" % [name, all[name]])
+		return await _web("POST", url, all, bytes.get_string_from_utf8())
+	var lines := _lines(all)
 	lines.append("Content-Length: %d" % bytes.size())
+	return await _native(url, lines, HTTPClient.METHOD_POST, bytes)
+
+
+# A signed-in read: GET with the caller's headers (the token among them) and no
+# body. Content-Type and Content-Length are never taken from the caller.
+func get_json(url: String, headers: Dictionary) -> Dictionary:
+	var all := {"Accept": "application/json"}
+	for name in headers:
+		if str(name).to_lower() != "content-type" and str(name).to_lower() != "content-length":
+			all[name] = headers[name]
+	if OS.has_feature("web"):
+		return await _web("GET", url, all, "")
+	return await _native(url, _lines(all), HTTPClient.METHOD_GET, PackedByteArray())
+
+
+func _lines(headers: Dictionary) -> PackedStringArray:
+	var lines := PackedStringArray()
+	for name in headers:
+		lines.append("%s: %s" % [name, headers[name]])
+	return lines
+
+
+func _native(url: String, lines: PackedStringArray, method: HTTPClient.Method, bytes: PackedByteArray) -> Dictionary:
 	var request := HTTPRequest.new()
 	request.timeout = TIMEOUT_SECONDS
 	request.max_redirects = 0
 	add_child(request)
-	var err := request.request_raw(url, lines, HTTPClient.METHOD_POST, bytes)
+	var err := request.request_raw(url, lines, method, bytes)
 	if err != OK:
 		request.queue_free()
 		return _failed("request-not-sent")
@@ -75,14 +101,14 @@ func post_json(url: String, headers: Dictionary, body: Dictionary) -> Dictionary
 	return {"ok": true, "status": status, "body": answer[3], "headers": _header_map(answer[2]), "cause": ""}
 
 
-func _post_web(url: String, headers: Dictionary, bytes: PackedByteArray) -> Dictionary:
+func _web(method: String, url: String, headers: Dictionary, body: String) -> Dictionary:
 	if not _web_ready:
-		JavaScriptBridge.eval(_WEB_POST_JS % int(TIMEOUT_SECONDS * 1000.0), true)
+		JavaScriptBridge.eval(_WEB_JS % int(TIMEOUT_SECONDS * 1000.0), true)
 		_web_ready = true
 	var pending := _WebAnswer.new()
 	# The callback must stay referenced until the browser calls it.
 	pending.callback = JavaScriptBridge.create_callback(pending.receive)
-	JavaScriptBridge.get_interface("window").__omensAuthPost(url, JSON.stringify(headers), bytes.get_string_from_utf8(), pending.callback)
+	JavaScriptBridge.get_interface("window").__omensAuthFetch(method, url, JSON.stringify(headers), body, pending.callback)
 	var answer: Dictionary = await pending.answered
 	return answer
 
