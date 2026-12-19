@@ -87,6 +87,8 @@ func _canonical(serial: int, overrides: Dictionary = {}) -> Dictionary:
 	}
 	if overrides.has("node_code_digest"):
 		manifest.nodes[0]["code_digest"] = overrides.node_code_digest
+	if overrides.has("default_cluster"):
+		manifest.nodes[0]["default_cluster"] = overrides.default_cluster
 	return manifest
 
 
@@ -138,6 +140,19 @@ func test_genuine_node_is_verified_from_its_own_envelope() -> void:
 	assert_str(r.code_digest).is_equal(DIGEST)
 	assert_int(r.steps.size()).is_equal(4)
 	assert_str(r.auth_path).is_equal("/services/apexrest/v1/app/auth")
+
+
+func test_the_listing_names_its_default_cluster() -> void:
+	_serve(_canonical(3, {"default_cluster": "https://cluster.example"}))
+	var r: Dictionary = await _run()
+	assert_str(r.verdict).is_equal("verified")
+	assert_str(r.default_cluster).is_equal("https://cluster.example")
+
+
+func test_a_listing_without_a_default_cluster_names_none() -> void:
+	_serve(_canonical(3))
+	var r: Dictionary = await _run()
+	assert_str(r.default_cluster).is_equal("")
 
 
 func test_the_highest_verified_serial_wins() -> void:

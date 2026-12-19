@@ -76,6 +76,7 @@ func run_async(params: Dictionary, context) -> void:
 		"manifest_serial": r.serial,
 		"manifest_source": r.source,
 		"trust": r.trust,
+		"default_cluster": r.default_cluster,
 		"steps": r.steps,
 	}
 	var fresh: bool = r.source == "node" or r.source == "public"
