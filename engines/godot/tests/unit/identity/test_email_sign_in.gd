@@ -153,6 +153,12 @@ func test_the_logout_route_keeps_the_nodes_namespace() -> void:
 	assert_str(EmailSignIn.logout_url("https://n.example", "/somewhere/else")).is_empty()
 
 
+func test_the_api_base_is_the_root_the_sign_in_route_hangs_from() -> void:
+	assert_str(EmailSignIn.api_base("https://n.example", "/services/apexrest/v1/app/auth")).is_equal("https://n.example/services/apexrest/v1")
+	assert_str(EmailSignIn.api_base("https://n.example", "/services/apexrest/ns_1/v1/app/auth")).is_equal("https://n.example/services/apexrest/ns_1/v1")
+	assert_str(EmailSignIn.api_base("https://n.example", "/somewhere/else")).is_empty()
+
+
 func test_a_refresh_that_cannot_reach_the_node_is_unreachable_not_refused() -> void:
 	var r: Dictionary = await _client().refresh(ROUTE, "refresh-2")
 	assert_str(r.outcome).is_equal("unreachable")

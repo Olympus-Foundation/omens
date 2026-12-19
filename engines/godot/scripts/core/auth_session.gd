@@ -33,6 +33,7 @@ var _http: AuthHttp
 var _client: EmailSignIn
 var _route: String = ""
 var _logout_url: String = ""
+var _api_base: String = ""
 var _access: String = ""
 var _refresh: String = ""
 var _expires_at: int = 0
@@ -69,7 +70,8 @@ func request_code(email: String) -> Dictionary:
 	_pending = {}
 	if r.outcome == "code-sent":
 		_pending = {"route": route, "request_id": r.request_id,
-			"logout_url": EmailSignIn.logout_url(str(node.endpoint), str(node.auth_path))}
+			"logout_url": EmailSignIn.logout_url(str(node.endpoint), str(node.auth_path)),
+			"api_base": EmailSignIn.api_base(str(node.endpoint), str(node.auth_path))}
 	return r
 
 
@@ -87,6 +89,7 @@ func verify_code(code: String) -> Dictionary:
 	if r.outcome == "signed-in":
 		_route = str(_pending.route)
 		_logout_url = str(_pending.logout_url)
+		_api_base = str(_pending.api_base)
 		_pending = {}
 		_hold(r)
 		Log.info(&"omens.auth.session.established", {"account_status": r.account_status,
@@ -145,6 +148,22 @@ func next_refresh_in() -> int:
 # What callers hold instead of a token (Hard Rule 3).
 func token_provider() -> Callable:
 	return access_token
+
+
+# The API base of the node this session signed in to (<...>/v1), or "" when
+# signed out. Tokens belong to that node, so signed-in reads go there.
+func api_base() -> String:
+	return _api_base
+
+
+# The road that carries the token: signed-in reads use its get_json().
+func network() -> AuthHttp:
+	return _http
+
+
+# Correlation ids for signed-in reads, from the same source as sign-in's.
+func request_id_provider() -> Callable:
+	return _new_request_id
 
 
 # Revokes both tokens on the node, then forgets them. The session ends here
@@ -211,6 +230,7 @@ func _end_session(why: String) -> void:
 	_pending = {}
 	_route = ""
 	_logout_url = ""
+	_api_base = ""
 	if _timer != null:
 		_timer.stop()
 	Log.info(&"omens.auth.session.ended", {"why": why})
