@@ -7,7 +7,10 @@ extends RefCounted
 # same rules as the Agent's cluster picker (iris agent clusterStore.ts):
 #
 #   - A Cluster can be chosen only when it is Live and has an endpoint
-#     (its Ares). Any other row is shown but never chosen.
+#     (its Ares) on https, port 443. Any other row is shown but never chosen:
+#     omens sends the sign-in token there (I-0439), so the way in must be TLS
+#     on the standard port, with no user information in the address (ares
+#     015624, eos 031248 O2; the rule grid #19 applies to node tokens).
 #   - A saved choice is read back from the device, so it counts only once the
 #     node this session signed in to has listed that endpoint again, Live, in
 #     this session. Until then the node's default is used.
@@ -22,9 +25,34 @@ extends RefCounted
 const LIVE := "Live"
 
 
-# Live, with an endpoint.
+# Live, with an endpoint on https, port 443.
 static func eligible(row: Dictionary) -> bool:
-	return str(row.get("status", "")) == LIVE and endpoint_key(str(row.get("endpointUrl", ""))) != ""
+	return str(row.get("status", "")) == LIVE and secure_endpoint(str(row.get("endpointUrl", "")))
+
+
+# True for https://<host>[:443][/path] with a plain host: no other scheme,
+# no other port, no user information, no query or fragment.
+static func secure_endpoint(url: String) -> bool:
+	var s := url.strip_edges()
+	if not s.to_lower().begins_with("https://"):
+		return false
+	var rest := s.substr(8)
+	var slash := rest.find("/")
+	var authority := rest if slash < 0 else rest.left(slash)
+	if authority == "" or authority.contains("@") or s.contains("?") or s.contains("#"):
+		return false
+	var host := authority
+	var colon := authority.rfind(":")
+	if colon >= 0:
+		if authority.substr(colon + 1) != "443":
+			return false
+		host = authority.left(colon)
+	if host == "" or host.begins_with(".") or host.ends_with("."):
+		return false
+	for c in host.to_lower():
+		if not (c in "abcdefghijklmnopqrstuvwxyz0123456789.-"):
+			return false
+	return true
 
 
 # An endpoint as compared: trimmed, no trailing slash, lower case.

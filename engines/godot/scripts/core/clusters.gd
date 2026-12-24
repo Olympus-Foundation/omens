@@ -66,9 +66,27 @@ func default_cluster() -> String:
 	var node := IdentityNodes.verified_node()
 	var endpoint := str(node.get("endpoint", ""))
 	var base := AuthSession.api_base()
-	if endpoint == "" or (base != "" and not base.begins_with(endpoint)):
+	if endpoint == "" or (base != "" and not ClustersService.same_node(base, endpoint)):
 		return ""
 	return str(node.get("default_cluster", ""))
+
+
+# Where a call to a god goes now: the endpoint of the Cluster in use, when a
+# session is held, the Cluster counts and its endpoint is https:443; else "".
+# The one place that decides where the sign-in token may be sent (I-0439.3).
+func call_endpoint() -> String:
+	if not AuthSession.signed_in():
+		return ""
+	var now := current()
+	var endpoint := str(now.endpoint)
+	return endpoint if now.counts and ClusterRules.secure_endpoint(endpoint) else ""
+
+
+# True when the API base hangs from this node endpoint: the endpoint itself,
+# or the endpoint then "/". A longer host that merely starts the same way
+# (eos 031248 O3) is another node.
+static func same_node(api_base: String, endpoint: String) -> bool:
+	return endpoint != "" and (api_base == endpoint or api_base.begins_with(endpoint + "/"))
 
 
 # Chooses a Cluster by its label, only from this session's choosable rows.

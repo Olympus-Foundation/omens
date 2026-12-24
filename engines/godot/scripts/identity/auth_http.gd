@@ -24,14 +24,22 @@ extends Node
 const TIMEOUT_SECONDS: float = 10.0
 
 const _WEB_JS := """
-window.__omensAuthFetch = function (method, url, headersJson, body, done) {
+window.__omensAuthFetch = function (method, url, headersJson, body, done, timeoutMs, binary) {
 	const abort = new AbortController();
-	const timer = setTimeout(() => abort.abort(), %d);
+	const timer = setTimeout(() => abort.abort(), timeoutMs || %d);
 	const init = { method: method, mode: "cors", credentials: "omit", redirect: "error",
 			cache: "no-store", headers: JSON.parse(headersJson), signal: abort.signal };
 	if (method !== "GET") init.body = body;
+	const read = (r) => binary
+		? r.arrayBuffer().then((buf) => {
+			const bytes = new Uint8Array(buf);
+			let s = "";
+			for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+			return btoa(s);
+		})
+		: r.text();
 	fetch(url, init)
-		.then((r) => r.text().then((text) => {
+		.then((r) => read(r).then((text) => {
 			clearTimeout(timer);
 			const headers = {};
 			r.headers.forEach((value, name) => { headers[name.toLowerCase()] = value; });
@@ -48,8 +56,9 @@ var _web_ready := false
 
 
 # headers: extra request headers as {name: value}. Content-Type and
-# Content-Length are set here and never taken from the caller.
-func post_json(url: String, headers: Dictionary, body: Dictionary) -> Dictionary:
+# Content-Length are set here and never taken from the caller. body is a
+# Dictionary, or an Array (a batch of Argos entries).
+func post_json(url: String, headers: Dictionary, body: Variant) -> Dictionary:
 	var bytes := JSON.stringify(body).to_utf8_buffer()
 	var all := {"Content-Type": "application/json; charset=utf-8", "Accept": "application/json"}
 	for name in headers:
@@ -60,6 +69,22 @@ func post_json(url: String, headers: Dictionary, body: Dictionary) -> Dictionary
 	var lines := _lines(all)
 	lines.append("Content-Length: %d" % bytes.size())
 	return await _native(url, lines, HTTPClient.METHOD_POST, bytes)
+
+
+# A POST whose answer may be binary (audio): the body comes back as the exact
+# bytes, on the web too (read as an ArrayBuffer, passed over as base64), with
+# its own timeout for answers that take longer than a sign-in.
+func post_binary(url: String, headers: Dictionary, body: Dictionary, timeout_seconds: float = 30.0) -> Dictionary:
+	var bytes := JSON.stringify(body).to_utf8_buffer()
+	var all := {"Content-Type": "application/json; charset=utf-8"}
+	for name in headers:
+		if str(name).to_lower() != "content-type" and str(name).to_lower() != "content-length":
+			all[name] = headers[name]
+	if OS.has_feature("web"):
+		return await _web("POST", url, all, bytes.get_string_from_utf8(), timeout_seconds, true)
+	var lines := _lines(all)
+	lines.append("Content-Length: %d" % bytes.size())
+	return await _native(url, lines, HTTPClient.METHOD_POST, bytes, timeout_seconds)
 
 
 # A signed-in read: GET with the caller's headers (the token among them) and no
@@ -81,9 +106,10 @@ func _lines(headers: Dictionary) -> PackedStringArray:
 	return lines
 
 
-func _native(url: String, lines: PackedStringArray, method: HTTPClient.Method, bytes: PackedByteArray) -> Dictionary:
+func _native(url: String, lines: PackedStringArray, method: HTTPClient.Method, bytes: PackedByteArray,
+		timeout_seconds: float = TIMEOUT_SECONDS) -> Dictionary:
 	var request := HTTPRequest.new()
-	request.timeout = TIMEOUT_SECONDS
+	request.timeout = timeout_seconds
 	request.max_redirects = 0
 	add_child(request)
 	var err := request.request_raw(url, lines, method, bytes)
@@ -101,14 +127,17 @@ func _native(url: String, lines: PackedStringArray, method: HTTPClient.Method, b
 	return {"ok": true, "status": status, "body": answer[3], "headers": _header_map(answer[2]), "cause": ""}
 
 
-func _web(method: String, url: String, headers: Dictionary, body: String) -> Dictionary:
+func _web(method: String, url: String, headers: Dictionary, body: String,
+		timeout_seconds: float = TIMEOUT_SECONDS, binary: bool = false) -> Dictionary:
 	if not _web_ready:
 		JavaScriptBridge.eval(_WEB_JS % int(TIMEOUT_SECONDS * 1000.0), true)
 		_web_ready = true
 	var pending := _WebAnswer.new()
+	pending.binary = binary
 	# The callback must stay referenced until the browser calls it.
 	pending.callback = JavaScriptBridge.create_callback(pending.receive)
-	JavaScriptBridge.get_interface("window").__omensAuthFetch(method, url, JSON.stringify(headers), body, pending.callback)
+	JavaScriptBridge.get_interface("window").__omensAuthFetch(method, url, JSON.stringify(headers), body, pending.callback,
+		int(timeout_seconds * 1000.0), binary)
 	var answer: Dictionary = await pending.answered
 	return answer
 
@@ -117,6 +146,7 @@ class _WebAnswer:
 	extends RefCounted
 	signal answered(result: Dictionary)
 	var callback: JavaScriptObject
+	var binary := false
 
 	func receive(args: Array) -> void:
 		var ok: bool = args.size() > 0 and bool(args[0])
@@ -124,7 +154,8 @@ class _WebAnswer:
 			answered.emit(AuthHttp._failed(str(args[4]) if args.size() > 4 else "network"))
 			return
 		var headers: Variant = JSON.parse_string(str(args[3]))
-		answered.emit({"ok": true, "status": int(args[1]), "body": str(args[2]).to_utf8_buffer(),
+		var body: PackedByteArray = Marshalls.base64_to_raw(str(args[2])) if binary else str(args[2]).to_utf8_buffer()
+		answered.emit({"ok": true, "status": int(args[1]), "body": body,
 			"headers": headers if headers is Dictionary else {}, "cause": ""})
 
 

@@ -423,6 +423,12 @@ func _on_run_pressed() -> void:
 	ctx.finished.connect(_on_capability_finished)
 
 
+# A result value is shown as written, never read as markup: a Cluster's answer
+# (a tool result, a model's reply) may carry BBCode brackets.
+static func _plain(text: String) -> String:
+	return text.replace("[", "[lb]")
+
+
 func _on_capability_finished(result) -> void:
 	_update_run_enabled()
 	var status_color: String = _status_color(result.status)
@@ -430,11 +436,11 @@ func _on_capability_finished(result) -> void:
 	if not result.data.is_empty():
 		var parts := PackedStringArray()
 		for key in result.data:
-			parts.append("  %s: %s" % [String(key), str(result.data[key])])
+			parts.append("  %s: %s" % [String(key), _plain(str(result.data[key]))])
 		data_str = "\n" + "\n".join(parts)
 	var error_str := ""
 	if result.error != "":
-		error_str = "\nerror: " + result.error
+		error_str = "\nerror: " + _plain(result.error)
 	_result_pane.text = "[color=%s][b]%s[/b][/color]  (%d ms)%s%s" % [
 		status_color,
 		result.status_name(),
