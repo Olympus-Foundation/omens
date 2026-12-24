@@ -24,6 +24,7 @@ Rng="*res://scripts/core/rng.gd"
 IdentityNodes="*res://scripts/core/identity_nodes.gd"
 AuthSession="*res://scripts/core/auth_session.gd"
 Clusters="*res://scripts/core/clusters.gd"
+ArgosLogs="*res://scripts/core/argos_logs.gd"
 Capabilities="*res://scripts/core/capability_registry.gd"
 DevOverlay="*res://scripts/core/developer_overlay.gd"
 
