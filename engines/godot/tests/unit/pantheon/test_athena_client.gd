@@ -78,6 +78,15 @@ func test_only_a_plain_brain_name_and_a_uuid_conversation_are_sent() -> void:
 	assert_bool(_sent[1].body.has("conversationId")).is_false()
 
 
+func test_a_lens_id_of_18_or_15_characters_continues_a_thread() -> void:
+	assert_bool(AthenaClient.valid_conversation_id("a0B5g00000AbCdEFGH")).is_true()
+	assert_bool(AthenaClient.valid_conversation_id("a0B5g00000AbCdE")).is_true()
+	assert_bool(AthenaClient.valid_conversation_id("a0B5g00000AbCdEF")).is_false()
+	assert_bool(AthenaClient.valid_conversation_id("a0B5g00000AbCd/../x")).is_false()
+	await _client().chat(CLUSTER, "hi", "", "a0B5g00000AbCdEFGH")
+	assert_str(str(_sent[0].body.conversationId)).is_equal("a0B5g00000AbCdEFGH")
+
+
 func test_nothing_is_sent_empty_without_a_cluster_or_without_a_session() -> void:
 	assert_str(str((await _client().chat(CLUSTER, "  ")).outcome)).is_equal("empty")
 	assert_str(str((await _client().chat("http://beta.olympus-gpt.ai", "hi")).outcome)).is_equal("no-cluster")

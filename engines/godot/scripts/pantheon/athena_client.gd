@@ -54,10 +54,13 @@ static func valid_agent_id(agent_id: String) -> bool:
 	return re.search(agent_id) != null
 
 
-# Athena keeps a conversation only under an id its own metadata frame gave.
+# Athena continues a conversation under a UUID its own metadata frame gave, or
+# a thread's lens id: 18 characters, or 15 (athena 061911, I-0491.2). Anything
+# else is left out, and Athena starts a new conversation.
 static func valid_conversation_id(conversation_id: String) -> bool:
-	var re := RegEx.create_from_string("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
-	return re.search(conversation_id) != null
+	var uuid := RegEx.create_from_string("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
+	var lens := RegEx.create_from_string("^[A-Za-z0-9]{15}([A-Za-z0-9]{3})?$")
+	return uuid.search(conversation_id) != null or lens.search(conversation_id) != null
 
 
 # Returns {outcome, status, reason, text, conversation_id, request_id, agent_name,
