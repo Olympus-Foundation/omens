@@ -18,7 +18,7 @@ func before_test() -> void:
 	_answer = _ok(200, {"ok": true})
 
 
-func _post(url: String, headers: Dictionary, body: Dictionary) -> Dictionary:
+func _post(url: String, headers: Dictionary, body: Variant) -> Dictionary:
 	_sent.append({"url": url, "headers": headers, "body": body})
 	return _answer
 
@@ -62,6 +62,32 @@ func test_it_posts_to_the_cluster_with_the_sign_in_token_in_x_user_identity() ->
 	assert_str(_sent[0].headers["x-user-identity"]).is_equal("eyJ.sign-in.token")
 	assert_bool(_sent[0].headers.has("Authorization")).is_false()
 	assert_str(str(_sent[0].body.god)).is_equal("omens")
+
+
+func test_a_batch_goes_as_one_array_with_the_same_headers() -> void:
+	var r: Dictionary = await _client().send_many(CLUSTER, [_one(), _one(), _one()])
+	assert_str(str(r.outcome)).is_equal("sent")
+	assert_int(_sent.size()).is_equal(1)
+	assert_bool(_sent[0].body is Array).is_true()
+	assert_int(_sent[0].body.size()).is_equal(3)
+	assert_str(str(_sent[0].body[2].god)).is_equal("omens")
+	assert_str(_sent[0].headers["x-user-identity"]).is_equal("eyJ.sign-in.token")
+	assert_str(_sent[0].headers["x-developer-key"]).is_equal("omens-godot")
+
+
+func test_fit_keeps_a_write_within_100_entries_and_the_byte_cap() -> void:
+	var many: Array = []
+	for i in 150:
+		many.append(_one())
+	assert_int(ArgosLogClient.fit(many)).is_equal(100)
+	assert_int(ArgosLogClient.fit([])).is_equal(0)
+	var size := JSON.stringify(_one()).to_utf8_buffer().size()
+	# [a] fits in size + 2 bytes; [a,b] needs 2 * size + 3.
+	assert_int(ArgosLogClient.fit(many, 100, size + 2)).is_equal(1)
+	assert_int(ArgosLogClient.fit(many, 100, 2 * size + 2)).is_equal(1)
+	assert_int(ArgosLogClient.fit(many, 100, 2 * size + 3)).is_equal(2)
+	var huge := ArgosLogClient.entry("INFO", "x", {"blob": "a".repeat(300000)}, "t")
+	assert_int(ArgosLogClient.fit([huge, _one()])).is_equal(0)
 
 
 func test_nothing_is_sent_to_a_cluster_that_is_not_https_on_443() -> void:

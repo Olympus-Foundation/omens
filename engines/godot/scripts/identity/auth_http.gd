@@ -56,8 +56,9 @@ var _web_ready := false
 
 
 # headers: extra request headers as {name: value}. Content-Type and
-# Content-Length are set here and never taken from the caller.
-func post_json(url: String, headers: Dictionary, body: Dictionary) -> Dictionary:
+# Content-Length are set here and never taken from the caller. body is a
+# Dictionary, or an Array (a batch of Argos entries).
+func post_json(url: String, headers: Dictionary, body: Variant) -> Dictionary:
 	var bytes := JSON.stringify(body).to_utf8_buffer()
 	var all := {"Content-Type": "application/json; charset=utf-8", "Accept": "application/json"}
 	for name in headers:

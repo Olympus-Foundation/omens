@@ -9,8 +9,11 @@ extends Node
 # only while all three hold: a session, a Cluster that counts (Clusters), and
 # its level at or above the threshold. Entries before that are not sent later.
 #
-# One entry is in flight at a time. The queue keeps the newest QUEUE_MAX. A
-# send that fails pauses forwarding for PAUSE_SECONDS, so a Cluster without
+# One write is in flight at a time. It carries every queued entry that fits
+# (ArgosLogClient.fit: up to 100, under 256 kB), as one array (I-0492), and
+# writes are spaced at least MIN_GAP_SECONDS apart, so omens stays under the
+# front door's 60 writes a minute. The queue keeps the newest QUEUE_MAX. An
+# entry too large for any write is dropped. A send that fails pauses forwarding for PAUSE_SECONDS, so a Cluster without
 # Argos is not asked once per line; what arrives during the pause is counted
 # as dropped.
 #
@@ -23,6 +26,7 @@ extends Node
 
 const QUEUE_MAX := 256
 const PAUSE_SECONDS := 60
+const MIN_GAP_SECONDS := 1.1
 const OFF := -1
 
 var _client: ArgosLogClient
@@ -30,6 +34,7 @@ var _queue: Array[Dictionary] = []
 var _sending := false
 var _min_level: int = LogService.Level.INFO
 var _paused_until_ms: int = 0
+var _next_write_ms: int = 0
 var _counts := {"sent": 0, "failed": 0, "dropped": 0}
 var _last := {"outcome": "", "status": 0, "reason": ""}
 
@@ -102,9 +107,22 @@ func _pump() -> void:
 			_counts.dropped += _queue.size()
 			_queue.clear()
 			break
-		var r: Dictionary = await _client.send(endpoint, _queue.pop_front())
-		_record(r)
+		var wait_ms := _next_write_ms - Time.get_ticks_msec()
+		if wait_ms > 0 and is_inside_tree():
+			await get_tree().create_timer(wait_ms / 1000.0).timeout
+			continue
+		var n := ArgosLogClient.fit(_queue)
+		if n == 0:
+			_queue.pop_front()
+			_counts.dropped += 1
+			continue
+		var batch := _queue.slice(0, n)
+		_queue = _queue.slice(n)
+		_next_write_ms = Time.get_ticks_msec() + int(MIN_GAP_SECONDS * 1000)
+		var r: Dictionary = await _client.send_many(endpoint, batch)
+		_record(r, n)
 		if r.outcome != "sent":
+			_counts.dropped += n
 			_counts.dropped += _queue.size()
 			_queue.clear()
 			_paused_until_ms = Time.get_ticks_msec() + PAUSE_SECONDS * 1000
@@ -112,10 +130,10 @@ func _pump() -> void:
 	_sending = false
 
 
-func _record(r: Dictionary) -> void:
+func _record(r: Dictionary, entries: int = 1) -> void:
 	_last = {"outcome": r.outcome, "status": r.status, "reason": r.reason}
 	if r.outcome == "sent":
-		_counts.sent += 1
+		_counts.sent += entries
 	elif r.outcome != "no-cluster" and r.outcome != "signed-out":
 		_counts.failed += 1
 
