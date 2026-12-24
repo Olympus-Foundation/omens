@@ -35,6 +35,22 @@ func test_only_live_rows_with_an_endpoint_can_be_chosen() -> void:
 	assert_str(str(choosable[0].domain)).is_equal("beta.olympus-gpt.ai")
 
 
+func test_only_https_on_443_counts_as_a_cluster_endpoint() -> void:
+	for good in ["https://ares.example.com", "https://ares.example.com/", "https://ares.example.com:443",
+			"https://Ares.Example.com/v1", "  https://ares.example.com  "]:
+		assert_bool(ClusterRules.secure_endpoint(good)).override_failure_message(good).is_true()
+	for bad in ["http://ares.example.com", "https://ares.example.com:8443", "https://user@ares.example.com",
+			"https://ares.example.com?x=1", "https://ares.example.com#f", "https://", "ftp://ares.example.com",
+			"https://ares.example.com.", "https://ares example.com", "https://:443", "ares.example.com"]:
+		assert_bool(ClusterRules.secure_endpoint(bad)).override_failure_message(bad).is_false()
+	var plain := _beta()
+	plain.endpointUrl = "http://ares.beta.olympus-gpt.ai"
+	assert_bool(ClusterRules.eligible(plain)).is_false()
+	var other_port := _beta()
+	other_port.endpointUrl = "https://ares.beta.olympus-gpt.ai:8443"
+	assert_bool(ClusterRules.eligible(other_port)).is_false()
+
+
 func test_keys_compare_endpoints_and_domains_loosely() -> void:
 	assert_str(ClusterRules.endpoint_key(" https://Ares.Example.com// ")).is_equal("https://ares.example.com")
 	assert_str(ClusterRules.domain_key("https://Beta.Olympus-GPT.ai/")).is_equal("beta.olympus-gpt.ai")
