@@ -71,6 +71,17 @@ func default_cluster() -> String:
 	return str(node.get("default_cluster", ""))
 
 
+# Where a call to a god goes now: the endpoint of the Cluster in use, when a
+# session is held, the Cluster counts and its endpoint is https:443; else "".
+# The one place that decides where the sign-in token may be sent (I-0439.3).
+func call_endpoint() -> String:
+	if not AuthSession.signed_in():
+		return ""
+	var now := current()
+	var endpoint := str(now.endpoint)
+	return endpoint if now.counts and ClusterRules.secure_endpoint(endpoint) else ""
+
+
 # True when the API base hangs from this node endpoint: the endpoint itself,
 # or the endpoint then "/". A longer host that merely starts the same way
 # (eos 031248 O3) is another node.

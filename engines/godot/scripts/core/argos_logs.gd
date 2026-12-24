@@ -54,10 +54,7 @@ func min_level() -> int:
 
 # The Cluster endpoint entries go to now, or "" when none counts.
 func target() -> String:
-	if not AuthSession.signed_in():
-		return ""
-	var now := Clusters.current()
-	return str(now.endpoint) if now.counts and ClusterRules.secure_endpoint(str(now.endpoint)) else ""
+	return Clusters.call_endpoint()
 
 
 # Counts and the last answer, for the harness.
